@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La verdad bajo presión · Simulador forense Deepwater Horizon</title>
+<meta name="description" content="La verdad bajo presión — simulador interdisciplinar de la catástrofe de Deepwater Horizon: física de presiones, geometría del derrame, colapso celular y ruptura del contrato social. Corporación Colegio San Bonifacio de las Lanzas, grado 10°.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --abismo:#08161F;
+  --columna:#0F2A38;
+  --superficie:#1A4C5E;
+  --carta:#DCE6E4;
+  --carta-dim:#8FA5A8;
+  --crudo:#8A4B1F;
+  --crudo-vivo:#C4762F;
+  --instrumento:#F0C24B;
+  --esquema:#4FC3D9;
+  --verde:#5FBF8E;
+  --rojo:#E8543A;
+  --rail:60px;
+  --nav:52px;
+  --linea:rgba(220,230,228,.14);
+  --panel-bg:rgba(4,13,19,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--abismo);
+  color:var(--carta);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font-size:15.5px;line-height:1.65;
+  padding-left:var(--rail);
+  padding-bottom:104px;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-2;
+  background:linear-gradient(180deg,var(--superficie) 0%,var(--columna) 26%,var(--abismo) 62%,#040D13 100%);
+}
+/* velo de textura sutil */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(circle at 20% 30%,rgba(79,195,217,.06),transparent 55%),
+                   radial-gradient(circle at 80% 70%,rgba(196,118,47,.05),transparent 50%);
+}
+::selection{background:var(--instrumento);color:#08161F}
+
+/* ══ CARGA ══ */
+#cargando{
+  position:fixed;inset:0;z-index:200;background:#040D13;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  transition:opacity .5s ease,visibility .5s ease;
+}
+#cargando.listo{opacity:0;visibility:hidden}
+.carga-marca{
+  font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:30px;
+  text-transform:uppercase;letter-spacing:.02em;color:var(--carta);
+}
+.carga-marca em{font-style:normal;color:var(--crudo-vivo)}
+.carga-barra{width:190px;height:2px;background:rgba(220,230,228,.15);overflow:hidden}
+.carga-barra i{display:block;height:100%;width:38%;background:var(--instrumento);animation:desliza 1.05s ease-in-out infinite}
+@keyframes desliza{0%{transform:translateX(-100%)}100%{transform:translateX(360%)}}
+.carga-txt{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--carta-dim)}
+
+/* ══ NAVEGACIÓN SUPERIOR ══ */
+.nav{
+  position:fixed;top:0;left:var(--rail);right:0;height:var(--nav);z-index:60;
+  background:rgba(4,13,19,.9);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--linea);
+  display:flex;align-items:center;gap:6px;padding:0 18px;
+}
+.nav-marca{
+  font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:15px;
+  text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;margin-right:8px;
+}
+.nav-marca em{font-style:normal;color:var(--crudo-vivo)}
+.nav-links{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--carta-dim);text-decoration:none;
+  padding:7px 10px;border:1px solid transparent;white-space:nowrap;transition:.15s;
+}
+.nav-links a:hover{color:var(--carta);border-color:var(--linea)}
+.nav-links a.activo{color:var(--instrumento);border-color:rgba(240,194,75,.4);background:rgba(240,194,75,.07)}
+.nav-links a:focus-visible{outline:2px solid var(--esquema);outline-offset:1px}
+.nav-prog{position:absolute;bottom:-1px;left:0;height:2px;background:var(--instrumento);width:0;transition:width .1s linear}
+
+/* ══ RAIL DE PROFUNDIDAD ══ */
+.rail{
+  position:fixed;left:0;top:0;bottom:0;width:var(--rail);z-index:70;
+  background:rgba(3,10,15,.8);backdrop-filter:blur(8px);
+  border-right:1px solid var(--linea);
+  font-family:"IBM Plex Mono",monospace;overflow:hidden;
+}
+.rail-ticks{position:absolute;inset:0}
+.tick{position:absolute;left:0;width:100%;height:1px;background:var(--linea)}
+.tick span{position:absolute;left:5px;top:-13px;font-size:8.5px;letter-spacing:.05em;color:var(--carta-dim)}
+.tick.mayor{background:rgba(220,230,228,.28)}
+.tick.mayor span{color:var(--carta);font-weight:600}
+.rail-marca{
+  position:absolute;left:0;width:100%;height:2px;background:var(--instrumento);
+  box-shadow:0 0 14px var(--instrumento);transition:top .1s linear;
+}
+.rail-marca::after{
+  content:attr(data-p);position:absolute;left:4px;top:4px;
+  font-size:9.5px;font-weight:600;color:var(--instrumento);letter-spacing:.03em;
+}
+.rail-gas{
+  position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;
+  background:rgba(240,194,75,.85);box-shadow:0 0 16px rgba(240,194,75,.6);opacity:0;
+}
+
+/* ══ ESTRUCTURA ══ */
+.envoltura{max-width:1120px;margin:0 auto;padding:0 26px}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--esquema);
+}
+h1{
+  font-family:"Saira Condensed",sans-serif;font-weight:900;
+  font-size:clamp(46px,9.2vw,112px);line-height:.85;letter-spacing:-.018em;
+  text-transform:uppercase;margin:16px 0 0;
+}
+h1 em{font-style:normal;display:block;color:var(--crudo-vivo)}
+h2{
+  font-family:"Saira Condensed",sans-serif;font-weight:700;
+  font-size:clamp(27px,4.2vw,42px);line-height:1;text-transform:uppercase;margin:0;
+}
+h3{
+  font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:19px;
+  text-transform:uppercase;letter-spacing:.05em;margin:0 0 12px;
+}
+h4{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.04em}
+
+.hero{padding:calc(var(--nav) + 44px) 0 26px}
+.pregunta{
+  margin-top:26px;max-width:64ch;font-size:16px;
+  border-left:2px solid var(--crudo-vivo);padding-left:18px;
+}
+.pregunta b{color:var(--instrumento);font-weight:600}
+
+/* ══ CADENA CAUSAL (firma) ══ */
+.cadena{
+  margin:34px 0 6px;border:1px solid var(--linea);background:var(--panel-bg);
+  padding:16px 18px;
+}
+.cadena-tit{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--carta-dim);margin-bottom:14px;
+}
+.cadena-flujo{display:flex;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:thin}
+.eslabon{
+  flex:1;min-width:132px;background:rgba(8,22,31,.6);border:1px solid var(--linea);
+  padding:11px 12px;cursor:pointer;transition:.18s;text-align:left;color:inherit;font:inherit;
+  display:flex;flex-direction:column;gap:4px;
+}
+.eslabon:hover{border-color:rgba(240,194,75,.45);background:rgba(240,194,75,.06)}
+.eslabon:focus-visible{outline:2px solid var(--esquema);outline-offset:2px}
+.eslabon-mat{
+  font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--esquema);
+}
+.eslabon-val{font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:600;color:var(--instrumento);line-height:1.1}
+.eslabon-lbl{font-size:11px;color:var(--carta-dim);line-height:1.35}
+.flecha{
+  display:flex;align-items:center;justify-content:center;padding:0 7px;
+  color:var(--crudo-vivo);font-size:16px;flex-shrink:0;
+}
+
+/* ══ PRESETS ══ */
+.presets{margin:22px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.presets-lbl{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--carta-dim);margin-right:2px;
+}
+.chip{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;
+  background:transparent;color:var(--carta-dim);border:1px solid var(--linea);
+  padding:7px 13px;cursor:pointer;transition:.16s;
+}
+.chip:hover{border-color:var(--esquema);color:var(--carta)}
+.chip.activo{border-color:var(--instrumento);color:var(--instrumento);background:rgba(240,194,75,.1)}
+.chip:focus-visible{outline:2px solid var(--esquema);outline-offset:2px}
+
+/* ══ MÓDULOS ══ */
+.modulo{border-top:1px solid var(--linea);padding:52px 0 46px;scroll-margin-top:calc(var(--nav) + 12px)}
+.mod-cab{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.mod-prof{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.13em;
+  color:var(--instrumento);border:1px solid rgba(240,194,75,.35);padding:3px 9px;white-space:nowrap;
+}
+.mod-mat{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--carta-dim);margin-bottom:18px;
+}
+.mod-intro{max-width:70ch;color:var(--carta-dim);margin:0 0 15px;font-size:15px}
+.mod-intro strong{color:var(--carta);font-weight:600}
+.mod-intro:last-of-type{margin-bottom:26px}
+
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.rejilla.ancha-izq{grid-template-columns:1.15fr .85fr}
+.panel{background:var(--panel-bg);border:1px solid var(--linea);padding:20px}
+.panel + .panel{margin-top:18px}
+
+.ecuacion{
+  font-family:"IBM Plex Mono",monospace;font-size:14.5px;color:var(--esquema);
+  background:rgba(79,195,217,.07);border-left:2px solid var(--esquema);
+  padding:11px 14px;margin:0 0 15px;overflow-x:auto;
+}
+.ecuacion small{display:block;color:var(--carta-dim);font-size:11px;margin-top:6px;white-space:normal;line-height:1.5}
+
+/* lecturas */
+.lecturas{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:1px;background:var(--linea)}
+.lect{background:var(--abismo);padding:12px 13px}
+.lect dt{
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--carta-dim);margin-bottom:5px;
+}
+.lect dd{font-family:"IBM Plex Mono",monospace;font-size:21px;font-weight:600;line-height:1.1}
+.lect dd u{text-decoration:none;font-size:10.5px;font-weight:400;color:var(--carta-dim);margin-left:3px}
+.lect.alarma dd{color:var(--crudo-vivo)}
+.lect.viva dd{color:var(--instrumento)}
+.lect.ok dd{color:var(--verde)}
+
+/* controles */
+.ctrl{margin-bottom:17px}
+.ctrl label{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--carta-dim);margin-bottom:8px;gap:10px;
+}
+.ctrl label b{color:var(--instrumento);font-size:14px;font-weight:600;letter-spacing:0;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:rgba(220,230,228,.22);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;background:var(--instrumento);
+  border-radius:50%;cursor:pointer;box-shadow:0 0 0 3px rgba(240,194,75,.18);transition:box-shadow .15s;
+}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 0 5px rgba(240,194,75,.28)}
+input[type=range]::-moz-range-thumb{
+  width:15px;height:15px;background:var(--instrumento);border:none;border-radius:50%;
+  cursor:pointer;box-shadow:0 0 0 3px rgba(240,194,75,.18);
+}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--esquema)}
+
+/* barras */
+.barra{margin-bottom:15px}
+.barra-cab{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:11px;margin-bottom:6px;gap:10px}
+.barra-cab b{font-weight:600;white-space:nowrap}
+.barra-pista{height:8px;background:rgba(220,230,228,.1);position:relative;overflow:hidden}
+.barra-fill{height:100%;transition:width .3s ease;background:var(--esquema)}
+.barra-fill.mala{background:var(--crudo-vivo)}
+.barra-fill.buena{background:var(--verde)}
+.barra-fill.critica{background:var(--rojo)}
+
+.nota{
+  font-size:12.5px;color:var(--carta-dim);border-top:1px dotted var(--linea);
+  padding-top:12px;margin-top:15px;line-height:1.6;
+}
+.nota b{color:var(--carta)}
+
+canvas{display:block;width:100%;height:auto;background:#061219;border:1px solid var(--linea)}
+.leyenda{
+  display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--carta-dim);
+}
+.leyenda i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+
+/* glosario */
+.term{
+  border-bottom:1px dotted var(--esquema);cursor:help;position:relative;color:var(--carta);
+}
+.term:hover::after{
+  content:attr(data-def);position:absolute;left:0;bottom:calc(100% + 8px);z-index:90;
+  width:min(300px,74vw);background:#040D13;border:1px solid var(--esquema);
+  padding:10px 12px;font-size:12.5px;line-height:1.5;color:var(--carta);
+  font-family:"IBM Plex Sans",sans-serif;font-weight:400;
+  box-shadow:0 8px 28px rgba(0,0,0,.6);
+}
+
+/* decisiones */
+.decisiones{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px;margin-bottom:26px}
+.dec{
+  background:var(--panel-bg);border:1px solid var(--linea);padding:15px;
+  cursor:pointer;transition:.18s;text-align:left;color:inherit;font:inherit;position:relative;
+}
+.dec:hover{border-color:rgba(240,194,75,.5)}
+.dec:focus-visible{outline:2px solid var(--esquema);outline-offset:2px}
+.dec[aria-pressed=true]{border-color:var(--instrumento);background:rgba(240,194,75,.09)}
+.dec[aria-pressed=true]::before{
+  content:"✓";position:absolute;top:11px;right:13px;color:var(--instrumento);font-weight:700;font-size:15px;
+}
+.dec h4{margin-bottom:7px;padding-right:18px}
+.dec[aria-pressed=true] h4{color:var(--instrumento)}
+.dec p{font-size:12.5px;color:var(--carta-dim);line-height:1.5}
+.dec .costo{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--crudo-vivo);margin-top:9px;display:block}
+
+blockquote{border-left:2px solid var(--esquema);padding:2px 0 2px 16px;margin:16px 0;font-size:14px}
+blockquote cite{
+  display:block;font-style:normal;font-family:"IBM Plex Mono",monospace;
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--carta-dim);margin-top:9px;
+}
+
+/* ══ REPORTE ══ */
+.rep-sec{border:1px solid var(--linea);margin-bottom:14px;background:var(--panel-bg)}
+.rep-cab{
+  display:flex;align-items:baseline;gap:12px;padding:13px 17px;
+  border-bottom:1px solid var(--linea);background:rgba(8,22,31,.5);flex-wrap:wrap;
+}
+.rep-num{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--instrumento);
+  border:1px solid rgba(240,194,75,.4);padding:2px 7px;
+}
+.rep-cab h4{color:var(--carta)}
+.rep-cuerpo{padding:16px 17px}
+.rep-datos{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:3px 20px;
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;margin-bottom:15px;
+  padding-bottom:14px;border-bottom:1px dotted var(--linea);
+}
+.rep-datos div{display:flex;justify-content:space-between;gap:10px;color:var(--carta-dim)}
+.rep-datos b{color:var(--instrumento);font-weight:600;white-space:nowrap}
+.rep-txt{font-size:14.5px;line-height:1.72;color:var(--carta)}
+.rep-txt strong{color:var(--instrumento);font-weight:600}
+
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.boton{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;background:var(--instrumento);color:#08161F;
+  border:none;padding:11px 19px;cursor:pointer;font-weight:600;transition:.16s;
+}
+.boton:hover{background:#fff}
+.boton:focus-visible{outline:2px solid var(--esquema);outline-offset:3px}
+.boton.fantasma{background:transparent;color:var(--instrumento);border:1px solid var(--instrumento)}
+.boton.fantasma:hover{background:rgba(240,194,75,.13);color:var(--instrumento)}
+
+/* ══ COMPARADOR ══ */
+.comp-tabla{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:11.5px}
+.comp-tabla th,.comp-tabla td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--linea)}
+.comp-tabla th:first-child,.comp-tabla td:first-child{text-align:left;color:var(--carta-dim)}
+.comp-tabla thead th{
+  color:var(--instrumento);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  border-bottom:1px solid rgba(240,194,75,.4);
+}
+.comp-tabla tbody td{color:var(--carta)}
+.comp-vacio{color:var(--carta-dim);font-family:"IBM Plex Mono",monospace;font-size:12px;padding:22px 0;text-align:center}
+
+/* ══ PANEL DE POZO ══ */
+.pozo{
+  position:fixed;left:var(--rail);right:0;bottom:0;z-index:80;
+  background:rgba(3,10,15,.95);backdrop-filter:blur(12px);
+  border-top:1px solid rgba(240,194,75,.3);
+  padding:11px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.pozo-id{
+  font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--crudo-vivo);line-height:1.5;white-space:nowrap;
+}
+.pozo-id b{display:block;color:var(--carta);font-size:11px;letter-spacing:.09em}
+.pozo-tiempo{flex:1;min-width:230px}
+.pozo-tiempo label{
+  display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;
+  font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--carta-dim);
+  margin-bottom:6px;gap:10px;
+}
+.pozo-tiempo label b{color:var(--instrumento);font-size:13px;letter-spacing:0;white-space:nowrap}
+.linea-tiempo{position:relative;height:16px;margin-top:3px}
+.hito{
+  position:absolute;top:0;width:1px;height:6px;background:rgba(220,230,228,.35);
+}
+.hito::after{
+  content:attr(data-lbl);position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(100% + 26px);white-space:nowrap;
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--carta);
+  background:#040D13;border:1px solid var(--esquema);padding:5px 9px;
+  opacity:0;pointer-events:none;transition:opacity .15s;z-index:95;
+}
+.hito:hover::after{opacity:1}
+.hito.grande{background:var(--crudo-vivo);height:9px;width:2px}
+.pozo-btns{display:flex;gap:8px}
+.pozo-btns .boton{padding:9px 14px}
+
+footer{
+  border-top:1px solid var(--linea);margin-top:44px;padding:30px 0 12px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--carta-dim);
+  letter-spacing:.05em;line-height:2;
+}
+
+/* revelado al hacer scroll */
+.rev{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
+.rev.visible{opacity:1;transform:none}
+
+/* ══ IDENTIDAD DEL PROYECTO (hero) ══ */
+.hero-proyecto{
+  font-family:"Saira Condensed",sans-serif;font-weight:600;
+  font-size:clamp(15px,2.6vw,21px);text-transform:uppercase;
+  letter-spacing:.14em;color:var(--carta-dim);margin-top:16px;
+}
+.hero-proyecto span{color:var(--crudo-vivo)}
+.hero-autores{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.04em;
+  color:var(--carta-dim);margin-top:26px;line-height:1.85;
+  border-top:1px dotted var(--linea);padding-top:14px;max-width:64ch;
+}
+.hero-autores b{color:var(--carta);font-weight:500}
+
+/* ══ EL CASO REAL / CONTEXTO ══ */
+.caso-intro{max-width:70ch;color:var(--carta-dim);margin:0 0 24px;font-size:15px}
+.caso-intro strong{color:var(--carta);font-weight:600}
+.caso-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));
+  gap:1px;background:var(--linea);border:1px solid var(--linea);
+}
+.caso-dato{background:var(--abismo);padding:17px 16px 15px;display:flex;flex-direction:column}
+.caso-cifra{
+  font-family:"Saira Condensed",sans-serif;font-weight:900;font-size:clamp(26px,3.4vw,34px);
+  line-height:.95;color:var(--instrumento);letter-spacing:-.01em;
+}
+.caso-cifra.rojo{color:var(--crudo-vivo)}
+.caso-cifra u{text-decoration:none;font-size:13px;font-weight:600;color:var(--carta-dim);margin-left:4px}
+.caso-lbl{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.04em;
+  color:var(--carta);margin-top:9px;line-height:1.45;
+}
+.caso-fte{
+  font-family:"IBM Plex Mono",monospace;font-size:8px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--carta-dim);margin-top:auto;padding-top:8px;
+}
+
+/* ══ REFERENCIAS ══ */
+.refs{list-style:none;display:grid;gap:13px;max-width:88ch;margin-top:4px}
+.refs li{
+  font-size:13px;line-height:1.6;color:var(--carta-dim);
+  padding:0 0 13px 22px;text-indent:-22px;border-bottom:1px dotted var(--linea);
+}
+.refs li:last-child{border-bottom:none}
+.refs li b{color:var(--carta);font-weight:600}
+.refs li i{font-style:italic;color:var(--carta)}
+.refs-grupo{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--esquema);margin:22px 0 12px;
+}
+.refs-grupo:first-of-type{margin-top:8px}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:900px){
+  .rejilla,.rejilla.ancha-izq{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  :root{--rail:26px;--nav:48px}
+  body{font-size:14.5px;padding-bottom:158px}
+  .envoltura{padding:0 15px}
+  .tick span{font-size:7.5px;left:2px}
+  .rail-marca::after{display:none}
+  .nav-marca{font-size:13px}
+  .pozo{padding:9px 14px;gap:11px}
+  .modulo{padding:38px 0 34px}
+  .hero{padding:calc(var(--nav) + 30px) 0 20px}
+  .eslabon{min-width:120px}
+  .term:hover::after{left:auto;right:0}
+}
+@media print{
+  body{background:#fff;color:#111;padding:0}
+  body::before,body::after{display:none}
+  .nav,.rail,.pozo,.presets,.acciones,.cadena,canvas,.decisiones,.ctrl,.leyenda{display:none!important}
+  .modulo{page-break-inside:avoid;border-color:#ccc}
+  .rep-sec{border-color:#999;background:#fff;page-break-inside:avoid}
+  .rep-cab{background:#f2f2f2;border-color:#999}
+  .rep-txt,.rep-datos div{color:#111}
+  .rep-datos b,.rep-num,h1 em{color:#000}
+  h1,h2,h3,h4{color:#000}
+  .mod-intro,.caso-intro{color:#333}
+  .caso-grid{border-color:#999}
+  .caso-dato{background:#fff;border:1px solid #ccc}
+  .caso-cifra,.caso-cifra.rojo{color:#000}
+  .caso-lbl,.caso-fte,.hero-proyecto span{color:#333}
+  .refs li{color:#333;border-color:#ccc}
+  .refs li b,.refs-grupo{color:#000}
+  blockquote{border-color:#999}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+  .rev{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="cargando">
+  <p class="carga-marca">La verdad<br><em>bajo presión</em></p>
+  <div class="carga-barra"><i></i></div>
+  <p class="carga-txt">Inicializando modelo físico</p>
+</div>
+
+<!-- ══ RAIL ══ -->
+<div class="rail" aria-hidden="true">
+  <div class="rail-ticks" id="ticks"></div>
+  <div class="rail-gas" id="railGas"></div>
+  <div class="rail-marca" id="railMarca" data-p="0 m" style="top:0"></div>
+</div>
+
+<!-- ══ NAV ══ -->
+<nav class="nav">
+  <span class="nav-marca">Forense<em>&nbsp;DWH</em></span>
+  <div class="nav-links">
+    <a href="#contexto" data-sec="contexto">00 El caso</a>
+    <a href="#m1" data-sec="m1">01 Presión</a>
+    <a href="#m2" data-sec="m2">02 Dispersión</a>
+    <a href="#m3" data-sec="m3">03 Toxicidad</a>
+    <a href="#m4" data-sec="m4">04 Justicia</a>
+    <a href="#comparar" data-sec="comparar">Comparar</a>
+    <a href="#reporte" data-sec="reporte">Reporte</a>
+    <a href="#referencias" data-sec="referencias">Referencias</a>
+  </div>
+  <div class="nav-prog" id="navProg"></div>
+</nav>
+
+<div class="envoltura">
+
+<!-- ══ HERO ══ -->
+<header class="hero">
+  <p class="eyebrow">Corporación Colegio San Bonifacio de las Lanzas · Grado 10° · Proyecto interdisciplinar 2026</p>
+  <h1>Simulador forense<em>Deepwater Horizon</em></h1>
+  <p class="hero-proyecto">Proyecto: <span>La verdad bajo presión</span></p>
+  <p class="pregunta">
+    ¿De qué manera la <b>física de fluidos a altas presiones</b> y la <b>dinámica de expansión matemática</b>
+    explican el <b>colapso biológico-celular</b> de un ecosistema marino, justificando la necesidad de reevaluar
+    el <b>contrato social</b> y los modelos de desarrollo económico actuales?
+  </p>
+
+  <div class="cadena">
+    <p class="cadena-tit">Cadena causal en vivo — cada eslabón alimenta al siguiente</p>
+    <div class="cadena-flujo">
+      <button class="eslabon" data-ir="m1">
+        <span class="eslabon-mat">Origen</span>
+        <span class="eslabon-val" id="cadP">—</span>
+        <span class="eslabon-lbl">presión en el fondo → expansión del gas</span>
+      </button>
+      <span class="flecha">→</span>
+      <button class="eslabon" data-ir="m2">
+        <span class="eslabon-mat">Dispersión</span>
+        <span class="eslabon-val" id="cadR">—</span>
+        <span class="eslabon-lbl">radio de la mancha → área e impacto costero</span>
+      </button>
+      <span class="flecha">→</span>
+      <button class="eslabon" data-ir="m3">
+        <span class="eslabon-mat">Toxicidad</span>
+        <span class="eslabon-val" id="cadB">—</span>
+        <span class="eslabon-lbl">bomba Na⁺/K⁺ operativa → homeostasis</span>
+      </button>
+      <span class="flecha">→</span>
+      <button class="eslabon" data-ir="m4">
+        <span class="eslabon-mat">Justicia</span>
+        <span class="eslabon-val" id="cadS">—</span>
+        <span class="eslabon-lbl">pérdida social por cada USD invertido</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="presets">
+    <span class="presets-lbl">Escenarios:</span>
+    <button class="chip" data-preset="real">Deepwater Horizon real</button>
+    <button class="chip" data-preset="evitable">Escenario evitable</button>
+    <button class="chip" data-preset="peor">Peor caso</button>
+    <button class="chip" data-preset="optima">Respuesta óptima</button>
+    <button class="chip" data-preset="cero">Sin respuesta</button>
+  </div>
+
+  <p class="hero-autores">
+    <b>Autores:</b> Juan Camilo Caina Gallego · Martin Forero Lopez · Tomas Alejandro Homez<br>
+    <b>Asesor metodológico:</b> Jorge Gaitan · <b>Asignaturas integradas:</b> Física, Matemáticas, Biología, Ciencias Sociales, Filosofía y Lengua Castellana<br>
+    Ibagué, Tolima · 2026
+  </p>
+</header>
+
+<!-- ══ CONTEXTO · EL CASO REAL ══ -->
+<section class="modulo rev" id="contexto">
+  <div class="mod-cab">
+    <span class="mod-prof">20 ABR 2010 · GOLFO DE MÉXICO</span>
+    <h2>El caso real</h2>
+  </div>
+  <p class="mod-mat">Contextualización · datos documentados de la catástrofe</p>
+
+  <p class="caso-intro">
+    El 20 de abril de 2010 la plataforma <strong>Deepwater Horizon</strong>, operada por British Petroleum
+    sobre el pozo Macondo, explotó en el Golfo de México. La causa directa fue un
+    <strong>recorte de costos en los sistemas de seguridad</strong>: la empresa priorizó el margen de ganancia
+    sobre la integridad de los sistemas de contención. Todos los parámetros que puedes mover en este simulador
+    parten de las cifras reales que se documentan abajo. Antes de experimentar, mira lo que de verdad ocurrió.
+  </p>
+
+  <div class="caso-grid">
+    <div class="caso-dato">
+      <span class="caso-cifra rojo">11</span>
+      <span class="caso-lbl">trabajadores muertos en la explosión inicial</span>
+      <span class="caso-fte">National Commission, 2011</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra">87 <u>días</u></span>
+      <span class="caso-lbl">de fuga continua de crudo hasta el sellado del pozo</span>
+      <span class="caso-fte">20 abr – 15 jul 2010</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra rojo">4,9 <u>M bbl</u></span>
+      <span class="caso-lbl">de petróleo vertidos al Golfo — el mayor derrame industrial de Norteamérica</span>
+      <span class="caso-fte">National Commission, 2011</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra">780 <u>mil bbl</u></span>
+      <span class="caso-lbl">expulsados solo en las primeras 72 horas</span>
+      <span class="caso-fte">Diercks et al., 2010</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra rojo">10–100×</span>
+      <span class="caso-lbl">concentración de PAHs en sedimentos sobre los niveles naturales — daño al ADN de larvas de peces</span>
+      <span class="caso-fte">Diercks et al., 2010</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra">USD 21 <u>mil M</u></span>
+      <span class="caso-lbl">ganancias de BP en 2009, el año previo al desastre</span>
+      <span class="caso-fte">Informes corporativos</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra">&gt;80 <u>%</u></span>
+      <span class="caso-lbl">de la economía mundial depende de combustibles fósiles</span>
+      <span class="caso-fte">Energy Institute, 2024</span>
+    </div>
+    <div class="caso-dato">
+      <span class="caso-cifra">1.522 <u>m</u></span>
+      <span class="caso-lbl">profundidad real del pozo Macondo bajo la superficie del mar</span>
+      <span class="caso-fte">National Commission, 2011</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ESLABÓN 1 · PRESIÓN ══ -->
+<section class="modulo rev" id="m1">
+  <div class="mod-cab">
+    <span class="mod-prof">1.500 m · CABEZA DE POZO</span>
+    <h2>Presión y expansión</h2>
+  </div>
+  <p class="mod-mat">Presión hidrostática · leyes de los gases · cálculo del riesgo técnico</p>
+
+  <p class="mod-intro">
+    <strong>Aquí empieza todo.</strong> El pozo Macondo está a 1.500 metros bajo la superficie del mar.
+    A esa profundidad, cada metro cúbico de agua de mar (que pesa 1.025 kg) ejerce una fuerza hacia abajo.
+    La <span class="term" data-def="Presión que ejerce un fluido en reposo debido a su propio peso. Aumenta linealmente con la profundidad.">presión hidrostática</span>
+    se calcula sumando la presión atmosférica más el peso de toda la columna de agua:
+    P₁ = P₀ + ρ·g·h. Con ρ = 1.025 kg/m³, g = 9,81 m/s² y h = 1.500 m, el resultado es ~150 atmósferas.
+    Eso significa que cada centímetro cuadrado del fondo soporta unos 150 kg de fuerza.
+  </p>
+  <p class="mod-intro">
+    <strong>¿Por qué eso causa la explosión?</strong> El yacimiento contenía gas metano atrapado bajo esa
+    presión enorme. Cuando una bolsa de gas entra en la tubería y sube, la presión externa disminuye
+    progresivamente (de 150 atm a 1 atm). La <span class="term" data-def="A temperatura constante, el volumen de un gas es inversamente proporcional a la presión: P₁V₁ = P₂V₂.">Ley de Boyle</span>
+    dice que, a temperatura constante, si la presión baja el volumen sube en la misma proporción.
+    Por lo tanto, 1 m³ de gas a 150 atm se convierte en <strong>150 m³</strong> al llegar a superficie.
+    Esa expansión es el «kick» que reventó el
+    <span class="term" data-def="Blowout Preventer: sistema de válvulas en la cabeza del pozo diseñado para sellarlo en caso de sobrepresión.">BOP</span>.
+    El sistema estaba diseñado para contener presión, no para manejar un gas que multiplica su volumen
+    150 veces mientras asciende. No falló una pieza mecánica: falló la capacidad de contener una ley física.
+  </p>
+  <p class="mod-intro">
+    <strong>Mueve el control de profundidad</strong> y observa cómo cambia el factor de expansión. A 100 m
+    el factor es ~11×, manejable. A 3.000 m es ~300×, ingobernable. La decisión de perforar a 1.500 m no
+    era técnicamente inevitable: era una apuesta económica con un riesgo físicamente calculable.
+  </p>
+
+  <div class="rejilla">
+    <div class="panel">
+      <p class="ecuacion">P₁ = P₀ + ρ·g·h
+        <small>ρ = 1.025 kg/m³ (agua de mar) · g = 9,81 m/s² · P₀ = 101.325 Pa</small></p>
+      <p class="ecuacion">P₁·V₁ = P₂·V₂  ⟹  V₂ = P₁V₁ / P₂
+        <small>Proceso isotérmico · P₂ = 1 atm en superficie</small></p>
+
+      <div class="ctrl">
+        <label for="cH">Profundidad del pozo h <b><span id="vH"></span> m</b></label>
+        <input type="range" id="cH" min="100" max="3000" step="10" value="1500">
+      </div>
+      <div class="ctrl">
+        <label for="cV1">Volumen de gas en fondo V₁ <b><span id="vV1"></span> m³</b></label>
+        <input type="range" id="cV1" min="0.1" max="10" step="0.1" value="1">
+      </div>
+      <div class="ctrl">
+        <label for="cQ">Caudal de fuga Q <b><span id="vQ"></span> bbl/día</b></label>
+        <input type="range" id="cQ" min="1000" max="80000" step="1000" value="53000">
+      </div>
+
+      <dl class="lecturas">
+        <div class="lect viva"><dt>Presión P₁</dt><dd id="oP1">—<u>atm</u></dd></div>
+        <div class="lect"><dt>P₁ en pascales</dt><dd id="oP1pa" style="font-size:15px">—</dd></div>
+        <div class="lect alarma"><dt>Volumen V₂</dt><dd id="oV2">—<u>m³</u></dd></div>
+        <div class="lect alarma"><dt>Factor expansión</dt><dd id="oFac">—<u>×</u></dd></div>
+      </dl>
+      <p class="nota">
+        <b>Precisión del modelo:</b> con ρ = 1.025 kg/m³ y h = 1.500 m el cálculo da 149,9 atm; el pozo
+        Macondo real estaba a 1.522 m. <b>Limitación declarada:</b> la Ley de Boyle supone temperatura
+        constante y gas ideal; el ascenso real es adiabático y el metano a 150 atm se desvía de la
+        idealidad. Para mayor rigor se usaría la ley general de los gases, P₁V₁/T₁ = P₂V₂/T₂.
+      </p>
+    </div>
+
+    <div>
+      <canvas id="ascenso" width="460" height="580"></canvas>
+      <div class="leyenda">
+        <span><i style="background:#F0C24B"></i>burbuja de metano</span>
+        <span><i style="background:#4FC3D9"></i>presión del agua</span>
+        <span><i style="background:#8FA5A8"></i>sedimento en suspensión</span>
+      </div>
+      <button class="boton fantasma" id="btnAscenso" style="width:100%;margin-top:10px">▶ Simular ascenso del gas</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ESLABÓN 2 · DISPERSIÓN ══ -->
+<section class="modulo rev" id="m2">
+  <div class="mod-cab">
+    <span class="mod-prof">0 m · SUPERFICIE</span>
+    <h2>Geometría de la mancha</h2>
+  </div>
+  <p class="mod-mat">Ecuaciones diferenciales · geometría analítica · modelación del impacto territorial</p>
+
+  <p class="mod-intro">
+    Cuando el crudo llega a la superficie, se extiende como una <strong>película delgada</strong> sobre el
+    agua. Si conocemos el volumen derramado y el espesor promedio de esa película, podemos calcular el área
+    que ocupa — y como se extiende en todas direcciones desde un punto central, la forma natural es un
+    <strong>círculo</strong>. Por eso usamos la ecuación de la circunferencia.
+  </p>
+  <p class="mod-intro">
+    <strong>¿Qué significan h y k?</strong> Son las coordenadas del centro de la mancha en un plano
+    cartesiano donde el pozo MC252 es el origen. Pero ese centro <strong>no se queda quieto</strong>: las
+    mareas del Golfo empujan la mancha con un ritmo cíclico de 12,42 horas
+    (<span class="term" data-def="Componente principal lunar semidiurna de la marea. Es la oscilación más fuerte en la mayoría de los océanos, con período de 12 h 25 min.">componente M2</span>).
+    Ese vaivén se modela con una <strong>función sinusoidal</strong>: h(t) = A·sin(B·t), donde A es la
+    amplitud y B = 2π/T controla la frecuencia. Además, la corriente marina empuja la mancha hacia la costa
+    a razón constante D (km/día), que se suma como término lineal: k(t) = A·cos(B·t) + D·t. Por eso la
+    trayectoria del centro forma una espiral que avanza hacia tierra.
+  </p>
+  <p class="mod-intro">
+    <strong>¿Cómo sabemos si toca la costa?</strong> Resolvemos la <strong>intersección entre la
+    circunferencia y la recta</strong> que aproxima la línea costera (y = 70 km). Si la distancia del
+    centro a la recta es menor que el radio (d &lt; r), hay dos puntos de contacto, y el tramo de costa
+    afectado es la <strong>cuerda</strong>: 2·√(r² − d²). Eso es geometría analítica pura.
+  </p>
+
+  <div class="rejilla ancha-izq">
+    <div>
+      <canvas id="mapa" width="700" height="600"></canvas>
+      <div class="leyenda">
+        <span><i style="background:#8A4B1F"></i>película de crudo</span>
+        <span><i style="background:#2A5035"></i>costa de Luisiana</span>
+        <span><i style="background:#E84B20"></i>litoral comprometido</span>
+        <span><i style="background:#F0C24B"></i>plataforma MC252</span>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="ecuacion">dV/dt = Q(t)  ⟹  V(t) = ∫₀ᵗ Q dt′ = Q·t
+        <small>Ecuación diferencial del volumen · el crudo acumulado es la integral del caudal · r(t) = √(V/(π·e))</small></p>
+      <p class="ecuacion">(x − h)² + (y − k)² = r(t)²
+        <small>h,k = centro móvil (km) · r(t) = radio derivado del volumen superficial</small></p>
+      <p class="ecuacion">h(t) = A·sin(B·t)   ·   k(t) = A·cos(B·t) + D·t
+        <small>B = 2π/T con T = 12,42 h · D = deriva neta de corriente (km/día)</small></p>
+      <p class="ecuacion">litoral = 2·√(r² − d²)
+        <small>Cuerda de intersección circunferencia-recta · d = distancia centro-costa</small></p>
+
+      <dl class="lecturas" style="margin-bottom:18px">
+        <div class="lect viva"><dt>Radio r(t)</dt><dd id="oRadio">—<u>km</u></dd></div>
+        <div class="lect alarma"><dt>Área afectada</dt><dd id="oArea">—<u>km²</u></dd></div>
+        <div class="lect"><dt>Centro (h, k)</dt><dd id="oCentro" style="font-size:14px">—</dd></div>
+        <div class="lect"><dt>Impacto costero</dt><dd id="oCosta" style="font-size:13px">—</dd></div>
+      </dl>
+
+      <div class="ctrl">
+        <label for="cE">Espesor de película e <b><span id="vE"></span> µm</b></label>
+        <input type="range" id="cE" min="1" max="60" step="0.5" value="5">
+      </div>
+      <div class="ctrl">
+        <label for="cA">Amplitud de marea A <b><span id="vA"></span> km</b></label>
+        <input type="range" id="cA" min="0" max="40" step="1" value="12">
+      </div>
+      <div class="ctrl">
+        <label for="cD">Deriva de corriente D <b><span id="vD"></span> km/día</b></label>
+        <input type="range" id="cD" min="0" max="3" step="0.05" value="0.8">
+      </div>
+      <p class="nota">
+        <b>Verificación contra la realidad:</b> con e = 5 µm y 87 días de fuga el modelo entrega
+        ≈ 113.000 km², del mismo orden que la superficie documentada del vertido real (≈ 180.000 km²).
+        La diferencia se explica por la irregularidad real de la mancha, que este modelo simplifica a un círculo.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ESLABÓN 3 · TOXICIDAD ══ -->
+<section class="modulo rev" id="m3">
+  <div class="mod-cab">
+    <span class="mod-prof">0 – 200 m · ZONA FÓTICA</span>
+    <h2>Colapso celular</h2>
+  </div>
+  <p class="mod-mat">Ecotoxicología · transporte de membrana · flujo de energía en ecosistemas</p>
+
+  <p class="mod-intro">
+    La mancha opaca no mata por contacto directo: mata por <strong>dos vías simultáneas</strong> que atacan
+    la célula desde afuera y desde adentro.
+  </p>
+  <p class="mod-intro">
+    <strong>Vía 1 — Bloqueo de luz (flujo de energía):</strong> El
+    <span class="term" data-def="Conjunto de organismos fotosintéticos microscópicos que flotan en la superficie del océano. Producen cerca de la mitad del oxígeno del planeta.">fitoplancton</span>
+    necesita radiación solar para hacer fotosíntesis, que es la base de <strong>toda</strong> la red
+    alimentaria marina. La película de crudo actúa como filtro opaco: absorbe la
+    <span class="term" data-def="Radiación Fotosintéticamente Activa: la fracción del espectro solar (400–700 nm) que las plantas y algas pueden usar para fotosíntesis.">PAR</span>
+    según la <span class="term" data-def="Ley que describe la atenuación exponencial de la luz al atravesar un medio absorbente: I/I₀ = e^(−κ·e).">Ley de Beer-Lambert</span>.
+    Cuanto más gruesa la película, menos luz pasa. Si cae la fotosíntesis, cae la producción de oxígeno y
+    de materia orgánica: el <strong>primer nivel trófico</strong> se desploma y arrastra a todos los demás.
+  </p>
+  <p class="mod-intro">
+    <strong>Vía 2 — Entrada del tóxico a la célula:</strong> La fracción más peligrosa del crudo son los
+    <span class="term" data-def="Hidrocarburos Aromáticos Policíclicos: moléculas del petróleo formadas por anillos de benceno fusionados. Son tóxicas, persistentes y capaces de dañar el ADN. En el derrame real alcanzaron en los sedimentos concentraciones 10 a 100 veces superiores a los niveles naturales (Diercks et al., 2010).">PAHs</span>
+    (hidrocarburos aromáticos policíclicos), que en el derrame real llegaron a concentrarse
+    <strong>10 a 100 veces</strong> por encima de los niveles naturales y causaron daño al ADN y mortalidad en
+    larvas de peces. Estas moléculas son
+    <span class="term" data-def="Que tiene afinidad por los lípidos (grasas). Las moléculas lipofílicas atraviesan con facilidad las membranas celulares, que son de naturaleza lipídica.">lipofílicas</span>,
+    es decir, compatibles con la bicapa lipídica que forma la membrana celular. Por eso la atraviesan por
+    <strong>transporte pasivo (difusión simple)</strong>: no necesitan energía, solo siguen el gradiente de
+    concentración. El <span class="term" data-def="Coeficiente de reparto octanol-agua. Mide la afinidad de una sustancia por los lípidos frente al agua. Valores altos indican gran capacidad de atravesar membranas.">log K<sub>ow</sub></span>
+    = 4,5 mide esa afinidad. Una vez adentro, el hidrocarburo <strong>inactiva las proteínas
+    transportadoras</strong> del <strong>transporte activo</strong>, especialmente la
+    <span class="term" data-def="Proteína de membrana que consume 1 ATP para expulsar 3 iones Na⁺ y meter 2 iones K⁺, manteniendo el gradiente electroquímico de la célula.">bomba Na⁺/K⁺-ATPasa</span>.
+    Esta bomba gasta <span class="term" data-def="Adenosín trifosfato: la molécula que almacena y transporta la energía química en las células.">ATP</span>
+    para sacar 3 iones de sodio y meter 2 de potasio. Cuando la bomba falla, la célula pierde su equilibrio
+    iónico, entra agua por ósmosis, se hincha y muere. Eso es el colapso de la
+    <span class="term" data-def="Capacidad de un organismo o célula para mantener estables sus condiciones internas pese a los cambios del entorno.">homeostasis</span>.
+  </p>
+
+  <div class="rejilla ancha-izq">
+    <div>
+      <canvas id="membrana" width="700" height="480"></canvas>
+      <div class="leyenda">
+        <span><i style="background:#8A4B1F"></i>PAH lipofílico</span>
+        <span><i style="background:#4FC3D9"></i>ion Na⁺</span>
+        <span><i style="background:#5FBF8E"></i>ion K⁺</span>
+        <span><i style="background:#F0C24B"></i>bomba Na⁺/K⁺-ATPasa</span>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>Flujo de energía · fotosíntesis</h3>
+        <p class="ecuacion">I / I₀ = e^(−κ·e)
+          <small>Beer-Lambert · κ = 2,5×10⁵ m⁻¹ (crudo) · e = espesor de película</small></p>
+        <div class="barra">
+          <div class="barra-cab"><span>PAR bloqueada en superficie</span><b id="oPAR">—</b></div>
+          <div class="barra-pista"><div class="barra-fill mala" id="bPAR" style="width:0"></div></div>
+        </div>
+        <div class="barra">
+          <div class="barra-cab"><span>Producción primaria de fitoplancton</span><b id="oProd">—</b></div>
+          <div class="barra-pista"><div class="barra-fill buena" id="bProd" style="width:0"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Transporte celular</h3>
+        <p class="ecuacion">Actividad = 1 / (1 + (C / CI₅₀)ⁿ)
+          <small>Curva dosis-respuesta de Hill · CI₅₀ = 20 µg/L · n = 1,5</small></p>
+        <dl class="lecturas" style="margin-bottom:16px">
+          <div class="lect alarma"><dt>C en columna</dt><dd id="oConc">—<u>µg/L</u></dd></div>
+          <div class="lect"><dt>log K<sub>ow</sub></dt><dd>4,5</dd></div>
+        </dl>
+        <div class="barra">
+          <div class="barra-cab"><span>Transporte pasivo — difusión</span><b id="oDif">—</b></div>
+          <div class="barra-pista"><div class="barra-fill mala" id="bDif" style="width:0"></div></div>
+        </div>
+        <div class="barra">
+          <div class="barra-cab"><span>Transporte activo — bomba Na⁺/K⁺</span><b id="oBomba">—</b></div>
+          <div class="barra-pista"><div class="barra-fill buena" id="bBomba" style="width:0"></div></div>
+        </div>
+        <div class="barra">
+          <div class="barra-cab"><span>Homeostasis celular</span><b id="oViab">—</b></div>
+          <div class="barra-pista"><div class="barra-fill buena" id="bViab" style="width:0"></div></div>
+        </div>
+        <p class="nota">
+          El transporte pasivo <b>no requiere energía</b>: el hidrocarburo entra solo, siguiendo el
+          gradiente. El transporte activo <b>sí requiere ATP</b>: por eso es el que se rompe primero
+          cuando la toxina inactiva la proteína transportadora.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MÓDULO 4 · GOBERNANZA ══ -->
+<section class="modulo rev" id="m4">
+  <div class="mod-cab">
+    <span class="mod-prof">SUPERFICIE · DECISIÓN POLÍTICA</span>
+    <h2>¿Quién paga el daño?</h2>
+  </div>
+  <p class="mod-mat">Contractualismo · criticismo · responsabilidad intergeneracional · economía política</p>
+
+  <p class="mod-intro">
+    Aquí el simulador deja de ser técnico y se vuelve político. Los módulos anteriores calcularon el daño;
+    este módulo pregunta <strong>quién lo paga y por qué</strong>.
+  </p>
+  <p class="mod-intro">
+    <strong>El dilema de las medidas:</strong> cada opción desplaza el daño de un lugar a otro, no lo
+    elimina. Los dispersantes fragmentan la mancha visible pero inyectan el hidrocarburo en la columna de
+    agua. La quema elimina crudo de la superficie pero lo convierte en CO₂ y material particulado. Solo la
+    contención mecánica retira crudo del sistema, pero es lenta y costosa. Y el cierre del pozo — la única
+    medida que ataca la causa — fue la que más se retrasó, porque cerrar el pozo significaba perder el
+    yacimiento. Esa decisión no fue técnica: fue económica.
+  </p>
+  <p class="mod-intro">
+    <strong>Contractualismo:</strong> Hobbes, Locke y Rousseau coinciden en que los seres humanos crean el
+    Estado mediante un <span class="term" data-def="Acuerdo hipotético por el cual los individuos ceden parte de su libertad a una autoridad a cambio de protección y orden.">contrato social</span>:
+    renuncian a parte de su libertad a cambio de que el Estado los proteja de lo que no pueden enfrentar
+    solos. Cuando una corporación genera un daño que destruye la pesca y el turismo de una región entera, y
+    el Estado lo permitió al otorgar la licencia, <strong>el pacto está roto</strong>. Rawls agrega una
+    prueba: el <span class="term" data-def="Experimento mental de John Rawls: diseñar las reglas de una sociedad sin saber qué posición ocuparás en ella. Solo así las reglas serían imparciales.">velo de ignorancia</span>.
+    Si tuvieras que diseñar las reglas sin saber si nacerás accionista o pescador, ¿aprobarías perforar a
+    1.500 m con un BOP que falla ante una ley de Boyle?
+  </p>
+  <p class="mod-intro">
+    <strong>Criticismo kantiano:</strong> Kant advirtió que la razón tiene límites. El «imperativo de
+    progreso técnico» — la creencia de que si podemos hacer algo debemos hacerlo — operó sin su
+    <strong>límite crítico</strong>. Poder perforar a 1.500 m no es lo mismo que poder gobernar lo que
+    ocurre allí. El factor de expansión era calculable; no era un riesgo desconocido sino un riesgo
+    <strong>aceptado</strong>, porque el modelo de desarrollo trasladaba el costo a quien no lo eligió.
+  </p>
+
+  <div class="decisiones">
+    <button class="dec" id="dDisp" aria-pressed="false">
+      <h4>Dispersantes químicos</h4>
+      <p>Fragmentan la mancha superficial y devuelven la luz al fitoplancton, pero inyectan el hidrocarburo en la columna de agua, donde es invisible y ataca la membrana celular.</p>
+      <span class="costo">USD 130 M · efecto en &lt; 3 días</span>
+    </button>
+    <button class="dec" id="dCont" aria-pressed="false">
+      <h4>Contención mecánica</h4>
+      <p>Barreras flotantes y skimmers. Es el único método que retira crudo del sistema en vez de reubicarlo, pero es lento y su rendimiento cae con oleaje fuerte.</p>
+      <span class="costo">USD 450 M · efecto en 2 semanas</span>
+    </button>
+    <button class="dec" id="dQuema" aria-pressed="false">
+      <h4>Quema controlada in situ</h4>
+      <p>Elimina crudo de la superficie con rapidez, a costa de emisiones de material particulado y CO₂ que trasladan el daño a la atmósfera.</p>
+      <span class="costo">USD 90 M · efecto inmediato</span>
+    </button>
+    <button class="dec" id="dKill" aria-pressed="false">
+      <h4>Cierre del pozo (top kill)</h4>
+      <p>Ataca la causa: reduce el caudal Q en un 85 %. Es la medida más costosa y la que la empresa retrasó mientras evaluaba la viabilidad de recuperar el yacimiento.</p>
+      <span class="costo">USD 320 M · efecto en semanas</span>
+    </button>
+  </div>
+
+  <div class="rejilla">
+    <div>
+      <canvas id="radar" width="520" height="470"></canvas>
+      <div class="leyenda">
+        <span><i style="background:#F0C24B"></i>escenario actual</span>
+        <span><i style="background:#C4762F"></i>modelo extractivista</span>
+        <span><i style="background:#5FBF8E"></i>modelo ecocéntrico</span>
+      </div>
+      <p class="nota">
+        Los dos polígonos de referencia son <b>perfiles ilustrativos</b>: representan qué prioriza cada
+        modelo de desarrollo, no mediciones empíricas. El polígono amarillo es el resultado calculado del
+        escenario que tienes activo.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3>Ruptura del contrato social</h3>
+      <dl class="lecturas" style="margin-bottom:16px">
+        <div class="lect"><dt>Costo asumido por la empresa</dt><dd id="oCostoE" style="font-size:16px">—</dd></div>
+        <div class="lect alarma"><dt>Externalidad social</dt><dd id="oExt" style="font-size:16px">—</dd></div>
+        <div class="lect alarma" style="grid-column:1/-1"><dt>Razón pérdida social / inversión privada</dt><dd id="oRatio">—<u>: 1</u></dd></div>
+      </dl>
+      <blockquote>
+        Por cada dólar que la corporación invierte en responder, la sociedad absorbe
+        <b id="oRatio2">—</b> dólares en pesca, turismo y servicios ecosistémicos perdidos.
+        Esa asimetría es la <b>privatización de las ganancias y socialización de las pérdidas</b>:
+        el punto exacto donde Hobbes, Locke y Rousseau dirían que el soberano incumplió su deber de protección.
+        <cite>Contractualismo</cite>
+      </blockquote>
+      <blockquote>
+        <b>Velo de ignorancia (Rawls):</b> si no supieras si vas a nacer accionista de la petrolera o
+        pescador artesanal de Luisiana, ¿aprobarías esta configuración de riesgo?
+        Peor posición estimada: <b id="oRawls">—</b> del ingreso anual pesquero regional.
+        <cite>Justicia como equidad</cite>
+      </blockquote>
+      <blockquote>
+        <b>Criticismo kantiano:</b> el factor de expansión de <b id="oKant">—</b>× no era desconocido:
+        era calculable con física de bachillerato. Lo que falló no fue el conocimiento sino la
+        <b>ilusión de control</b> — creer que poder perforar a 1.500 m equivale a poder gobernar lo que
+        ocurre allí.
+        <cite>Límites de la razón instrumental</cite>
+      </blockquote>
+      <blockquote>
+        <b>Principio de responsabilidad (Hans Jonas, 1984):</b> Jonas formuló un imperativo para la era
+        tecnológica: obrar de modo que los efectos de nuestra acción sean compatibles con la permanencia de
+        una vida auténtica en la Tierra. El daño de un derrame no se agota en el presente: los
+        <span class="term" data-def="Hidrocarburos aromáticos policíclicos: fracción tóxica y persistente del crudo que se acumula en los sedimentos y daña el ADN.">PAHs</span>
+        persisten en los sedimentos y comprometen ecosistemas que heredarán generaciones que ni participaron
+        en la decisión ni recibieron su ganancia. La pregunta se vuelve intergeneracional:
+        <b>¿qué derecho tienen quienes aún no nacen a recibir un océano íntegro?</b>
+        <cite>Responsabilidad intergeneracional</cite>
+      </blockquote>
+    </div>
+  </div>
+</section>
+
+<!-- ══ COMPARADOR ══ -->
+<section class="modulo rev" id="comparar">
+  <div class="mod-cab">
+    <span class="mod-prof">HERRAMIENTA</span>
+    <h2>Comparador de escenarios</h2>
+  </div>
+  <p class="mod-mat">Método científico · control de variables</p>
+  <p class="mod-intro">
+    Un solo escenario no demuestra nada; una comparación sí. Guarda hasta tres configuraciones y observa
+    cómo cambian las variables al mover un solo parámetro. Esto es exactamente lo que exige el método
+    científico: aislar la variable independiente y medir su efecto sobre las dependientes.
+  </p>
+  <div class="panel">
+    <div id="compContenido"><p class="comp-vacio">Aún no has guardado escenarios. Configura los controles y pulsa «Guardar escenario actual».</p></div>
+    <div class="acciones">
+      <button class="boton" id="btnGuardar">Guardar escenario actual</button>
+      <button class="boton fantasma" id="btnLimpiar">Limpiar comparación</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ REPORTE ══ -->
+<section class="modulo rev" id="reporte">
+  <div class="mod-cab">
+    <span class="mod-prof">ENTREGABLE</span>
+    <h2>Reporte forense argumentativo</h2>
+  </div>
+  <p class="mod-mat">Lengua Castellana · texto argumentativo</p>
+  <p class="mod-intro">
+    El simulador redacta un análisis <strong>distinto para cada escenario</strong>: no rellena una
+    plantilla, sino que evalúa los valores calculados y escribe la interpretación que corresponde.
+    Cambia la profundidad, el tiempo o las medidas de respuesta y verás cómo cambia el argumento.
+  </p>
+  <div id="repSalida"></div>
+  <div class="acciones">
+    <button class="boton" id="btnCopiar">Copiar reporte</button>
+    <button class="boton fantasma" id="btnDescargar">Descargar .txt</button>
+    <button class="boton fantasma" id="btnImprimir">Imprimir / PDF</button>
+  </div>
+</section>
+
+<!-- ══ REFERENCIAS ══ -->
+<section class="modulo rev" id="referencias">
+  <div class="mod-cab">
+    <span class="mod-prof">BIBLIOGRAFÍA</span>
+    <h2>Referencias</h2>
+  </div>
+  <p class="mod-mat">Fuentes que sustentan el marco teórico del proyecto</p>
+  <p class="mod-intro">
+    Cada módulo del simulador se apoya en literatura académica revisada. Las referencias se agrupan por la
+    disciplina que sostienen, siguiendo el estilo APA.
+  </p>
+
+  <p class="refs-grupo">Física, sistemas complejos y modelación</p>
+  <ul class="refs">
+    <li><b>Holloway, G., Legg, S., &amp; Snaith, H.</b> (2007). Modeling turbulent flow over rough surfaces in the ocean. En <i>Encyclopedia of Ocean Sciences</i> (2.ª ed., pp. 1748–1762). Academic Press.</li>
+    <li><b>Holling, C. S.</b> (1973). Resilience and stability of ecological systems. <i>Annual Review of Ecology and Systematics, 4</i>, 1–23.</li>
+    <li><b>Meadows, D. H.</b> (2008). <i>Thinking in Systems: A Primer</i>. Chelsea Green Publishing.</li>
+  </ul>
+
+  <p class="refs-grupo">Biología y ecotoxicología marina</p>
+  <ul class="refs">
+    <li><b>Newman, M. C.</b> (2015). <i>Fundamentals of Ecotoxicology: The Science of Pollution</i> (4.ª ed.). CRC Press.</li>
+  </ul>
+
+  <p class="refs-grupo">Economía política y modelos de desarrollo</p>
+  <ul class="refs">
+    <li><b>Daly, H. E.</b> (1996). <i>Beyond Growth: The Economics of Sustainable Development</i>. Beacon Press.</li>
+    <li><b>Georgescu-Roegen, N.</b> (1971). <i>The Entropy Law and the Economic Process</i>. Harvard University Press.</li>
+    <li><b>Sayer, A.</b> (2007). Dignity and the neoliberal agenda. <i>Development and Change, 38</i>(2), 159–179.</li>
+    <li><b>van de Velde, I., &amp; Stafford, W.</b> (2022). The global environmental costs of mining and processing abiotic raw materials and their geographic distribution. <i>Journal of Cleaner Production, 339</i>, 130740.</li>
+    <li><b>Hinton, S.</b> (2018, 20 de mayo). Explainer: what is the extractive economy? <i>Medium</i>.</li>
+    <li><b>P2P Foundation.</b> (2024). Externalization of Costs. <i>P2P Foundation Wiki</i>.</li>
+  </ul>
+
+  <p class="refs-grupo">Filosofía y ética</p>
+  <ul class="refs">
+    <li><b>Jonas, H.</b> (1984). <i>The Imperative of Responsibility: In Search of an Ethics for the Technological Age</i>. The University of Chicago Press.</li>
+    <li><b>Rawls, J.</b> (1999). <i>A Theory of Justice</i> (ed. revisada). Harvard University Press.</li>
+  </ul>
+
+  <p class="refs-grupo">Datos del caso y contexto</p>
+  <ul class="refs">
+    <li><b>Energy Institute.</b> (2024). <i>Statistical Review of World Energy 2024</i> (74.ª ed.). The Energy Institute.</li>
+    <li><b>National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling.</b> (2011). <i>Deep Water: The Gulf Oil Disaster and the Future of Offshore Drilling</i>. Report to the President. U.S. Government Printing Office.</li>
+  </ul>
+</section>
+
+<footer>
+  «LA VERDAD BAJO PRESIÓN» · SIMULADOR FORENSE DE DESASTRES SUBMARINOS · CASO DEEPWATER HORIZON · GOLFO DE MÉXICO<br>
+  Corporación Colegio San Bonifacio de las Lanzas · Grado 10° · Proyecto interdisciplinar 2026<br>
+  Juan Camilo Caina Gallego · Martin Forero Lopez · Tomas Alejandro Homez · Asesor: Jorge Gaitan<br>
+  Física · Matemáticas · Biología · Ciencias Sociales · Filosofía · Lengua Castellana<br>
+  Modelo educativo con parámetros simplificados y declarados. No constituye una reconstrucción pericial.
+</footer>
+
+</div><!-- /envoltura -->
+
+<!-- ══ PANEL DE POZO ══ -->
+<div class="pozo">
+  <div class="pozo-id">Pozo Macondo MC252<b>PANEL DE CONTROL</b></div>
+  <div class="pozo-tiempo">
+    <label for="cT">Tiempo desde la explosión <b><span id="vT"></span> días · <span id="vFecha"></span></b></label>
+    <input type="range" id="cT" min="1" max="87" step="1" value="87">
+    <div class="linea-tiempo" id="lineaTiempo"></div>
+  </div>
+  <div class="pozo-btns">
+    <button class="boton fantasma" id="btnPlay">▶ Correr</button>
+    <button class="boton fantasma" id="btnReset">Reiniciar</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════
+   CONSTANTES FÍSICAS Y PARÁMETROS DEL MODELO
+   Todos declarados para que sean auditables.
+   ═══════════════════════════════════════════════════════════ */
+const K = {
+  RHO_MAR: 1025,      // kg/m³   densidad del agua de mar
+  G: 9.81,            // m/s²    gravedad
+  P0: 101325,         // Pa      presión atmosférica
+  BBL: 0.159,         // m³      1 barril de petróleo
+  RHO_CRUDO: 850,     // kg/m³   densidad del crudo
+  KAPPA: 2.5e5,       // m⁻¹     coef. de atenuación (Beer-Lambert)
+  PROF_MEZCLA: 20,    // m       espesor de la capa de mezcla
+  CI50: 20,           // µg/L    inhibición 50% de la Na+/K+-ATPasa
+  N_HILL: 1.5,        //         coeficiente de Hill
+  CI50_MEM: 40,       // µg/L    pérdida 50% de integridad de membrana
+  T_MAREA: 12.42/24,  // días    período semidiurno M2
+  VALOR_KM2: 0.55e6,  // USD/km² servicios ecosistémicos + pesca + turismo
+  COSTA_BASE: 70      // km      distancia media pozo-costa
+};
+
+const S = {h:1500, V1:1, Q:53000, t:87, e:5, A:12, D:0.8,
+           disp:false, cont:false, quema:false, kill:false};
+let R = {};
+
+/* Hitos históricos aproximados (referencia documental) */
+const HITOS = [
+  {d:1,  txt:'20 abr 2010 · Explosión, 11 fallecidos', grande:true},
+  {d:3,  txt:'22 abr · La plataforma se hunde'},
+  {d:5,  txt:'24 abr · Se confirma fuga en el lecho marino'},
+  {d:9,  txt:'28 abr · Primera quema controlada'},
+  {d:17, txt:'6 may · Primer intento de cúpula de contención'},
+  {d:36, txt:'26 may · Intento de top kill'},
+  {d:56, txt:'15 jun · Estimación oficial sube a ~53.000 bbl/día'},
+  {d:87, txt:'15 jul 2010 · Pozo sellado con tapa de contención', grande:true}
+];
+
+const PRESETS = {
+  real:     {h:1500, V1:1,   Q:53000, t:87, e:5,  A:12, D:0.8,  disp:true,  cont:true,  quema:true,  kill:false},
+  evitable: {h:400,  V1:1,   Q:12000, t:30, e:5,  A:12, D:0.8,  disp:false, cont:true,  quema:false, kill:true},
+  peor:     {h:3000, V1:3,   Q:80000, t:87, e:3,  A:20, D:1.6,  disp:false, cont:false, quema:false, kill:false},
+  optima:   {h:1500, V1:1,   Q:53000, t:40, e:5,  A:12, D:0.8,  disp:false, cont:true,  quema:true,  kill:true},
+  cero:     {h:1500, V1:1,   Q:53000, t:87, e:5,  A:12, D:0.8,  disp:false, cont:false, quema:false, kill:false}
+};
+
+/* ── CADENA CAUSAL COMPLETA ────────────────────────────── */
+function calcular(){
+  /* ESLABÓN 1 · PRESIÓN */
+  const P1 = K.P0 + K.RHO_MAR*K.G*S.h;
+  const P1atm = P1/K.P0;
+  const V2 = P1atm*S.V1;
+  const factor = P1atm;
+
+  /* Reparto del crudo derramado */
+  const Qef = S.Q * (S.kill ? 0.15 : 1);
+  const Vtot = Qef*K.BBL*S.t;
+  const fEvap = 0.15;
+  const fDisp = 0.05 + (S.disp ? 0.30 : 0);
+  const fQuema = S.quema ? 0.05 : 0;
+  const fRec  = 0.03 + (S.cont ? 0.12 : 0);
+  const fSup  = Math.max(0.05, 1 - fEvap - fDisp - fQuema - fRec);
+
+  /* MÓDULO 2 · GEOMETRÍA */
+  const Vsup = Vtot*fSup;
+  const em = S.e*1e-6;
+  const r = Math.sqrt(Vsup/(Math.PI*em))/1000;
+  const area = Math.PI*r*r;
+  const B = 2*Math.PI/K.T_MAREA;
+  const h_c = S.A*Math.sin(B*S.t);
+  const k_c = S.A*0.6*Math.cos(B*S.t) + S.D*S.t;
+  const d_costa = Math.abs(K.COSTA_BASE - k_c);
+  const hayImpacto = d_costa < r;
+  const litoral = hayImpacto ? 2*Math.sqrt(r*r - d_costa*d_costa) : 0;
+
+  /* ESLABÓN 3 · TOXICIDAD */
+  const T_PAR = Math.exp(-K.KAPPA*em);
+  const bloqueo = 1 - T_PAR;
+  const prod = T_PAR;
+  const Vmezcla = area*1e6*K.PROF_MEZCLA;
+  const C = Vmezcla>0 ? (Vtot*fDisp*K.RHO_CRUDO)/Vmezcla*1e6 : 0;
+  const bomba = 1/(1+Math.pow(C/K.CI50, K.N_HILL));
+  const memb  = 1/(1+Math.pow(C/K.CI50_MEM, 1.2));
+  const difusion = 1-memb;
+  const viab = bomba*memb*prod;
+
+  /* MÓDULO 4 · GOBERNANZA */
+  const costoE = (S.disp?130e6:0)+(S.cont?450e6:0)+(S.quema?90e6:0)+(S.kill?320e6:0);
+  const ext = area*K.VALOR_KM2;
+  const ratio = costoE>0 ? ext/costoE : Infinity;
+  const perdPesca = Math.min(1, litoral/600);
+
+  const eje1 = Math.max(0, 100 - costoE/1.2e7);
+  const eje2 = 100*(0.5*prod + 0.5*bomba);
+  const eje3 = Math.max(0, 100 - 100*Math.min(1, ext/80e9));
+  const eje4 = Math.max(0, (eje2+eje3)/2 - (S.disp?12:0));
+
+  R = {P1,P1atm,V2,factor,Vtot,Qef,fSup,fDisp,Vsup,r,area,h_c,k_c,d_costa,litoral,hayImpacto,
+       bloqueo,prod,C,bomba,memb,difusion,viab,costoE,ext,ratio,perdPesca,eje1,eje2,eje3,eje4};
+  return R;
+}
+
+/* ── FORMATO ───────────────────────────────────────────── */
+const nf = (v,d=1)=>Number(v).toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = v=>nf(v*100,1)+' %';
+const usd = v=>v>=1e9 ? 'USD '+nf(v/1e9,1)+' MM' : 'USD '+nf(v/1e6,0)+' M';
+const $ = id=>document.getElementById(id);
+function fechaDia(d){
+  const base=new Date(2010,3,20);
+  base.setDate(base.getDate()+Math.round(d)-1);
+  return base.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'});
+}
+
+/* ── PINTAR INTERFAZ ───────────────────────────────────── */
+function pintar(){
+  calcular();
+
+  /* cadena causal del hero */
+  $('cadP').textContent = nf(R.P1atm,0)+' atm';
+  $('cadR').textContent = nf(R.r,0)+' km';
+  $('cadB').textContent = nf(R.bomba*100,0)+' %';
+  $('cadS').textContent = isFinite(R.ratio)? nf(R.ratio,0)+' : 1' : '∞ : 1';
+
+  /* módulo 1 */
+  $('oP1').innerHTML = nf(R.P1atm,1)+'<u>atm</u>';
+  $('oP1pa').textContent = nf(R.P1/1e6,2)+' MPa';
+  $('oV2').innerHTML = nf(R.V2,1)+'<u>m³</u>';
+  $('oFac').innerHTML = nf(R.factor,0)+'<u>×</u>';
+
+  /* módulo 2 */
+  $('oRadio').innerHTML = nf(R.r,1)+'<u>km</u>';
+  $('oArea').innerHTML = nf(R.area,0)+'<u>km²</u>';
+  $('oCentro').textContent = '('+nf(R.h_c,1)+', '+nf(R.k_c,1)+')';
+  $('oCosta').textContent = R.hayImpacto ? nf(R.litoral,0)+' km litoral' : 'sin contacto';
+  $('oCosta').parentElement.classList.toggle('alarma', R.hayImpacto);
+
+  /* módulo 3 */
+  barra('PAR', R.bloqueo, true);
+  barra('Prod', R.prod);
+  barra('Dif', R.difusion, true);
+  barra('Bomba', R.bomba);
+  barra('Viab', R.viab);
+  $('oConc').innerHTML = nf(R.C,1)+'<u>µg/L</u>';
+
+  /* módulo 4 */
+  $('oCostoE').textContent = R.costoE>0 ? usd(R.costoE) : 'USD 0';
+  $('oExt').textContent = usd(R.ext);
+  const rt = isFinite(R.ratio)? nf(R.ratio,0) : '∞';
+  $('oRatio').innerHTML = rt+'<u>: 1</u>';
+  $('oRatio2').textContent = rt;
+  $('oRawls').textContent = pct(R.perdPesca);
+  $('oKant').textContent = nf(R.factor,0);
+
+  $('vFecha').textContent = fechaDia(S.t);
+
+  dibujarRadar();
+  if(!ascendiendo) dibujarAscenso(ascProg);
+  redactarEvidencias();
+}
+function barra(id,v,invertir){
+  const p = Math.min(100,Math.max(0,v*100));
+  $('o'+id).textContent = nf(p,1)+' %';
+  const el=$('b'+id);
+  el.style.width = p+'%';
+  if(!invertir){
+    el.className = 'barra-fill ' + (p>60?'buena':p>25?'':'critica');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIENZO 1 · MAPA DEL GOLFO
+   ═══════════════════════════════════════════════════════════ */
+const cMapa = $('mapa'), gx = cMapa.getContext('2d');
+const CX = cMapa.width/2, CY = cMapa.height*0.72;
+const km2px = km => km*0.64;
+const costaY = x => 70 + 22*Math.sin(x/95) - 26*Math.exp(-Math.pow((x+40)/70,2));
+
+const texAgua = document.createElement('canvas');
+const texCrudo = document.createElement('canvas');
+/* reflejos deterministas para que no parpadeen entre cuadros */
+const reflejos = [];
+for(let i=0;i<10;i++) reflejos.push({a:Math.random()*Math.PI*2, d:Math.random()*0.7, s:Math.random(), hue:Math.floor(Math.random()*360)});
+
+(function generarTexturas(){
+  texAgua.width=700; texAgua.height=600;
+  const wa=texAgua.getContext('2d');
+  const gO=wa.createLinearGradient(0,0,0,600);
+  gO.addColorStop(0,'#0A2E42'); gO.addColorStop(0.3,'#0C3A52');
+  gO.addColorStop(0.7,'#082838'); gO.addColorStop(1,'#061C2A');
+  wa.fillStyle=gO; wa.fillRect(0,0,700,600);
+  for(let i=0;i<200;i++){
+    const cx=Math.random()*700, cy=Math.random()*600, sr=3+Math.random()*18;
+    const g=wa.createRadialGradient(cx,cy,0,cx,cy,sr);
+    g.addColorStop(0,'rgba(79,195,217,'+(0.02+Math.random()*0.04)+')');
+    g.addColorStop(1,'rgba(79,195,217,0)');
+    wa.fillStyle=g; wa.beginPath(); wa.arc(cx,cy,sr,0,7); wa.fill();
+  }
+  wa.globalCompositeOperation='lighter';
+  for(let y=20;y<600;y+=12+Math.random()*16){
+    wa.beginPath();
+    wa.strokeStyle='rgba(79,195,217,'+(0.015+Math.random()*0.025)+')';
+    wa.lineWidth=0.5+Math.random();
+    for(let x=0;x<=700;x+=4){
+      const wy=y+Math.sin(x/30+y/15)*3+Math.sin(x/60)*2;
+      x===0? wa.moveTo(x,wy) : wa.lineTo(x,wy);
+    }
+    wa.stroke();
+  }
+  wa.globalCompositeOperation='source-over';
+
+  texCrudo.width=256; texCrudo.height=256;
+  const wc=texCrudo.getContext('2d');
+  wc.fillStyle='rgba(80,40,10,.6)'; wc.fillRect(0,0,256,256);
+  for(let i=0;i<70;i++){
+    const cx=Math.random()*256, cy=Math.random()*256, sr=8+Math.random()*40;
+    const g=wc.createRadialGradient(cx,cy,0,cx,cy,sr);
+    const oscuro=Math.random()>.5;
+    g.addColorStop(0, oscuro?'rgba(50,25,8,.45)':'rgba(130,70,20,.35)');
+    g.addColorStop(0.6, oscuro?'rgba(70,35,12,.2)':'rgba(160,90,30,.15)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    wc.fillStyle=g; wc.beginPath(); wc.arc(cx,cy,sr,0,7); wc.fill();
+  }
+  wc.globalCompositeOperation='overlay';
+  for(let i=0;i<34;i++){
+    const cx=Math.random()*256, cy=Math.random()*256, sr=10+Math.random()*35;
+    const hue=Math.floor(Math.random()*360);
+    const g=wc.createRadialGradient(cx,cy,0,cx,cy,sr);
+    g.addColorStop(0,'hsla('+hue+',70%,55%,.12)');
+    g.addColorStop(0.5,'hsla('+(hue+60)+',60%,45%,.06)');
+    g.addColorStop(1,'hsla(0,0%,0%,0)');
+    wc.fillStyle=g; wc.beginPath(); wc.arc(cx,cy,sr,0,7); wc.fill();
+  }
+  wc.globalCompositeOperation='source-over';
+})();
+
+function dibujarMapa(){
+  const W=cMapa.width, H=cMapa.height, ta=Date.now()/1000;
+  gx.drawImage(texAgua,0,0,W,H);
+
+  /* olas de superficie */
+  for(let n=0;n<4;n++){
+    gx.beginPath();
+    const fase=ta*0.4+n*1.8;
+    gx.strokeStyle='rgba(79,195,217,'+(0.06-n*0.012)+')'; gx.lineWidth=0.8;
+    for(let x=0;x<=W;x+=3){
+      const wy=H*0.34+Math.sin(x/40+fase)*5+Math.sin(x/90+fase*0.6)*3+n*22;
+      x===0? gx.moveTo(x,wy) : gx.lineTo(x,wy);
+    }
+    gx.stroke();
+  }
+
+  /* retícula */
+  gx.strokeStyle='rgba(220,230,228,.06)'; gx.lineWidth=0.5;
+  gx.font='9px "IBM Plex Mono", monospace'; gx.fillStyle='rgba(143,165,168,.5)';
+  for(let km=-300; km<=300; km+=50){
+    const ppx=CX+km2px(km), ppy=CY-km2px(km);
+    gx.beginPath(); gx.moveTo(ppx,0); gx.lineTo(ppx,H); gx.stroke();
+    gx.beginPath(); gx.moveTo(0,ppy); gx.lineTo(W,ppy); gx.stroke();
+    if(km%100===0 && km!==0){ gx.fillText(km+' km', ppx+3, H-48); gx.fillText(km, 4, ppy-4); }
+  }
+
+  /* masa continental */
+  gx.save();
+  gx.beginPath();
+  for(let x=-380;x<=380;x+=3){
+    const ppx=CX+km2px(x), ppy=CY-km2px(costaY(x));
+    x===-380? gx.moveTo(ppx,ppy) : gx.lineTo(ppx,ppy);
+  }
+  gx.lineTo(W,0); gx.lineTo(0,0); gx.closePath();
+  const gT=gx.createLinearGradient(0,0,0,CY-km2px(60));
+  gT.addColorStop(0,'#1A3A28'); gT.addColorStop(0.3,'#1E4430');
+  gT.addColorStop(0.7,'#243D2B'); gT.addColorStop(1,'#2A5035');
+  gx.fillStyle=gT; gx.fill();
+  gx.save(); gx.clip();
+  for(let i=0;i<130;i++){
+    const cx=(i*137.5)%W, cy=((i*79.3)%1)*(CY-km2px(50));
+    gx.fillStyle='rgba(26,58,36,.28)';
+    gx.beginPath(); gx.arc(cx,(i*53)%(CY-km2px(50)),2+((i*31)%7),0,7); gx.fill();
+  }
+  gx.restore();
+  gx.strokeStyle='rgba(140,190,130,.6)'; gx.lineWidth=2; gx.stroke();
+  gx.beginPath();
+  for(let x=-380;x<=380;x+=3){
+    const ppx=CX+km2px(x), ppy=CY-km2px(costaY(x));
+    x===-380? gx.moveTo(ppx,ppy+3) : gx.lineTo(ppx,ppy+3);
+  }
+  gx.strokeStyle='rgba(200,230,210,.18)'; gx.lineWidth=4; gx.stroke();
+  gx.restore();
+
+  gx.fillStyle='rgba(6,18,25,.75)'; gx.fillRect(6,8,232,18);
+  gx.fillStyle='rgba(140,190,130,.85)'; gx.font='600 11px "IBM Plex Mono", monospace';
+  gx.fillText('COSTA DE LUISIANA · PANTANO / MANGLAR', 12, 22);
+
+  /* estela del centro */
+  gx.strokeStyle='rgba(240,194,75,.2)'; gx.lineWidth=1; gx.beginPath();
+  const B=2*Math.PI/K.T_MAREA;
+  for(let tt=0.5; tt<=S.t; tt+=0.5){
+    const hx=S.A*Math.sin(B*tt), ky=S.A*0.6*Math.cos(B*tt)+S.D*tt;
+    const ppx=CX+km2px(hx), ppy=CY-km2px(ky);
+    tt<=0.5? gx.moveTo(ppx,ppy): gx.lineTo(ppx,ppy);
+  }
+  gx.stroke();
+
+  /* mancha de petróleo */
+  const px=CX+km2px(R.h_c), py=CY-km2px(R.k_c), pr=km2px(R.r);
+  if(pr>1){
+    const contorno = ()=>{
+      gx.beginPath();
+      for(let a=0;a<Math.PI*2;a+=0.04){
+        const w = 1 + 0.045*Math.sin(a*7+ta*0.5) + 0.028*Math.cos(a*13-ta*0.3);
+        const rx=px+Math.cos(a)*pr*w, ry=py+Math.sin(a)*pr*w;
+        a===0? gx.moveTo(rx,ry) : gx.lineTo(rx,ry);
+      }
+      gx.closePath();
+    };
+    gx.save();
+    contorno();
+    gx.shadowColor='rgba(60,30,10,.5)'; gx.shadowBlur=22;
+    const gOil=gx.createRadialGradient(px,py,0,px,py,pr);
+    gOil.addColorStop(0,'rgba(45,22,8,.9)');
+    gOil.addColorStop(0.25,'rgba(80,40,15,.8)');
+    gOil.addColorStop(0.5,'rgba(120,65,22,.66)');
+    gOil.addColorStop(0.75,'rgba(160,90,30,.46)');
+    gOil.addColorStop(0.92,'rgba(140,75,25,.24)');
+    gOil.addColorStop(1,'rgba(100,50,15,.07)');
+    gx.fillStyle=gOil; gx.fill();
+    gx.shadowBlur=0;
+
+    gx.save(); contorno(); gx.clip();
+    gx.globalAlpha=0.55; gx.drawImage(texCrudo, px-pr, py-pr, pr*2, pr*2);
+    if(pr>40){ gx.globalAlpha=0.3; gx.drawImage(texCrudo, px-pr*0.6, py-pr*0.6, pr*1.2, pr*1.2); }
+    gx.globalAlpha=1;
+    reflejos.forEach((rf,i)=>{
+      const a=rf.a+ta*0.06, dd=rf.d*pr;
+      const rx=px+Math.cos(a)*dd, ry=py+Math.sin(a)*dd;
+      const sr=6+rf.s*pr*0.16;
+      const g=gx.createRadialGradient(rx,ry,0,rx,ry,sr);
+      g.addColorStop(0,'hsla('+((rf.hue+ta*8)%360)+',55%,52%,.09)');
+      g.addColorStop(1,'hsla(0,0%,0%,0)');
+      gx.fillStyle=g; gx.beginPath(); gx.arc(rx,ry,sr,0,7); gx.fill();
+    });
+    gx.restore();
+
+    contorno();
+    gx.strokeStyle='rgba(180,95,30,.72)'; gx.lineWidth=1.5; gx.stroke();
+
+    /* dedos de dispersión */
+    for(let i=0;i<5;i++){
+      const ang = Math.PI*0.3 + i*0.35 + Math.sin(ta*0.2+i)*0.2;
+      const len = pr*0.3 + pr*0.15*Math.sin(i*2.3+ta*0.15);
+      const sx=px+Math.cos(ang)*pr*0.86, sy=py+Math.sin(ang)*pr*0.86;
+      const ex=sx+Math.cos(ang)*len, ey=sy+Math.sin(ang)*len;
+      const gF=gx.createLinearGradient(sx,sy,ex,ey);
+      gF.addColorStop(0,'rgba(140,70,25,.4)'); gF.addColorStop(1,'rgba(100,50,15,0)');
+      gx.strokeStyle=gF; gx.lineWidth=3+(i%3);
+      gx.beginPath(); gx.moveTo(sx,sy);
+      gx.quadraticCurveTo((sx+ex)/2+Math.sin(i)*8,(sy+ey)/2+Math.cos(i)*5,ex,ey);
+      gx.stroke();
+    }
+    gx.restore();
+  }
+
+  /* radio acotado */
+  gx.strokeStyle='rgba(240,194,75,.8)'; gx.setLineDash([4,4]);
+  gx.beginPath(); gx.moveTo(px,py); gx.lineTo(px+pr,py); gx.stroke(); gx.setLineDash([]);
+  gx.fillStyle='rgba(6,18,25,.75)'; gx.fillRect(px+5,py-21,92,16);
+  gx.fillStyle='#F0C24B'; gx.font='600 11px "IBM Plex Mono", monospace';
+  gx.fillText('r = '+nf(R.r,0)+' km', px+9, py-9);
+
+  /* recta de costa e intersección */
+  const yC = CY-km2px(K.COSTA_BASE);
+  gx.strokeStyle='rgba(220,230,228,.3)'; gx.lineWidth=1; gx.setLineDash([2,5]);
+  gx.beginPath(); gx.moveTo(0,yC); gx.lineTo(W,yC); gx.stroke(); gx.setLineDash([]);
+  gx.fillStyle='rgba(220,230,228,.42)'; gx.font='9px "IBM Plex Mono", monospace';
+  gx.fillText('recta de aproximación  y = 70', W-178, yC-5);
+
+  if(R.hayImpacto){
+    const sc = km2px(R.litoral/2);
+    const gD=gx.createLinearGradient(0,yC-16,0,yC+16);
+    gD.addColorStop(0,'rgba(232,84,58,0)'); gD.addColorStop(.5,'rgba(232,84,58,.28)');
+    gD.addColorStop(1,'rgba(232,84,58,0)');
+    gx.fillStyle=gD; gx.fillRect(px-sc,yC-16,sc*2,32);
+    gx.strokeStyle='#E8543A'; gx.lineWidth=3;
+    gx.beginPath(); gx.moveTo(px-sc,yC); gx.lineTo(px+sc,yC); gx.stroke();
+    gx.fillStyle='#E8543A';
+    [-sc,sc].forEach(o=>{ gx.beginPath(); gx.arc(px+o,yC,4,0,7); gx.fill(); });
+    gx.fillStyle='rgba(6,18,25,.8)'; gx.fillRect(px-sc-2,yC-24,142,16);
+    gx.fillStyle='#E8543A'; gx.font='600 10px "IBM Plex Mono", monospace';
+    gx.fillText('litoral: '+nf(R.litoral,0)+' km', px-sc+2, yC-12);
+  }
+
+  /* plataforma */
+  gx.fillStyle='#F0C24B';
+  gx.fillRect(CX-1,CY-16,2,20); gx.fillRect(CX-6,CY-18,12,4); gx.fillRect(CX-3,CY-22,6,5);
+  if(!S.kill){
+    gx.fillStyle='rgba(255,100,20,.8)';
+    gx.beginPath(); gx.moveTo(CX-2,CY-22); gx.lineTo(CX,CY-28-Math.sin(ta*8)*2); gx.lineTo(CX+2,CY-22); gx.fill();
+    gx.fillStyle='rgba(255,200,50,.6)';
+    gx.beginPath(); gx.moveTo(CX-1,CY-22); gx.lineTo(CX,CY-26-Math.sin(ta*10)*1.5); gx.lineTo(CX+1,CY-22); gx.fill();
+  }
+  gx.fillStyle='rgba(6,18,25,.75)'; gx.fillRect(CX+9,CY+2,46,15);
+  gx.fillStyle='#F0C24B'; gx.font='600 10px "IBM Plex Mono", monospace';
+  gx.fillText('MC252', CX+12, CY+13);
+
+  /* ecuación viva */
+  gx.fillStyle='rgba(6,18,25,.9)'; gx.fillRect(0,H-40,W,40);
+  gx.fillStyle='rgba(79,195,217,.95)'; gx.font='500 12px "IBM Plex Mono", monospace';
+  gx.fillText('(x '+(R.h_c<0?'+':'−')+' '+nf(Math.abs(R.h_c),1)+')² + (y '+(R.k_c<0?'+':'−')+' '+
+              nf(Math.abs(R.k_c),1)+')² = '+nf(R.r,1)+'²', 12, H-24);
+  gx.fillStyle='rgba(143,165,168,.85)'; gx.font='10px "IBM Plex Mono", monospace';
+  gx.fillText('día '+Math.round(S.t)+' · '+fechaDia(S.t)+' · área = '+nf(R.area,0)+' km²', 12, H-10);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIENZO 2 · ASCENSO DEL GAS
+   ═══════════════════════════════════════════════════════════ */
+const cAsc = $('ascenso'), ga = cAsc.getContext('2d');
+let ascendiendo=false, ascProg=0, ascRAF=null;
+const sedimentos=[];
+for(let i=0;i<45;i++) sedimentos.push({
+  x:Math.random(), y:Math.random(), s:0.5+Math.random()*1.5,
+  vx:(Math.random()-0.5)*0.0003, vy:-0.0002-Math.random()*0.0004
+});
+
+function dibujarAscenso(prog){
+  const W=cAsc.width, H=cAsc.height, top=42, bot=H-42, ta=Date.now()/1000;
+
+  const gBg=ga.createLinearGradient(0,0,0,H);
+  gBg.addColorStop(0,'#0A2E42'); gBg.addColorStop(0.05,'#0C3552');
+  gBg.addColorStop(0.3,'#0A2A40'); gBg.addColorStop(0.6,'#071E30');
+  gBg.addColorStop(0.85,'#051520'); gBg.addColorStop(1,'#030C14');
+  ga.fillStyle=gBg; ga.fillRect(0,0,W,H);
+
+  /* cáusticas en zona fótica */
+  for(let i=0;i<22;i++){
+    const cx=40+Math.sin(ta*0.2+i*1.7)*30+i*17;
+    const cy=top+20+Math.cos(ta*0.15+i*2.1)*25+i*8;
+    if(cy>bot*0.42) continue;
+    const sr=8+Math.sin(ta*0.3+i)*5;
+    const g=ga.createRadialGradient(cx,cy,0,cx,cy,sr);
+    g.addColorStop(0,'rgba(79,195,217,.06)'); g.addColorStop(1,'rgba(79,195,217,0)');
+    ga.fillStyle=g; ga.beginPath(); ga.arc(cx,cy,sr,0,7); ga.fill();
+  }
+
+  /* sedimento */
+  ga.fillStyle='rgba(143,165,168,.2)';
+  sedimentos.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.y<0){p.y=1;p.x=Math.random();}
+    if(p.x<0)p.x=1; if(p.x>1)p.x=0;
+    ga.beginPath(); ga.arc(p.x*W, top+(bot-top)*p.y, p.s,0,7); ga.fill();
+  });
+
+  /* escala */
+  ga.font='9px "IBM Plex Mono", monospace';
+  for(let f=0; f<=1.001; f+=0.125){
+    const y=top+(bot-top)*f, d=S.h*f;
+    ga.strokeStyle='rgba(220,230,228,.08)'; ga.lineWidth=1;
+    ga.beginPath(); ga.moveTo(0,y); ga.lineTo(W,y); ga.stroke();
+    ga.fillStyle='rgba(143,165,168,.7)'; ga.fillText(Math.round(d)+' m', 6, y-4);
+    ga.fillStyle='rgba(79,195,217,.55)';
+    ga.fillText(nf((K.P0+K.RHO_MAR*K.G*d)/K.P0,0)+' atm', W-62, y-4);
+  }
+  /* flechas de presión */
+  for(let y=top+30;y<bot;y+=60){
+    const frac=(y-top)/(bot-top), alpha=0.08+frac*0.14, ind=12+frac*6;
+    ga.strokeStyle='rgba(79,195,217,'+alpha+')'; ga.lineWidth=1;
+    ga.beginPath(); ga.moveTo(ind,y); ga.lineTo(ind+14,y);
+    ga.moveTo(ind+10,y-3); ga.lineTo(ind+14,y); ga.lineTo(ind+10,y+3); ga.stroke();
+    ga.beginPath(); ga.moveTo(W-ind,y); ga.lineTo(W-ind-14,y);
+    ga.moveTo(W-ind-10,y-3); ga.lineTo(W-ind-14,y); ga.lineTo(W-ind-10,y+3); ga.stroke();
+  }
+
+  /* superficie */
+  ga.fillStyle='rgba(196,118,47,.65)'; ga.fillRect(0,top-4,W,5);
+  ga.beginPath();
+  for(let x=0;x<=W;x+=3){
+    const wy=top-4+Math.sin(x/20+ta*2)*1.5+Math.sin(x/45+ta*1.3);
+    x===0?ga.moveTo(x,wy):ga.lineTo(x,wy);
+  }
+  ga.lineTo(W,top-9); ga.lineTo(0,top-9); ga.closePath();
+  ga.fillStyle='rgba(79,195,217,.15)'; ga.fill();
+  ga.fillStyle='rgba(6,18,25,.85)'; ga.fillRect(0,0,W,top-9);
+  ga.fillStyle='#8FA5A8'; ga.font='600 10px "IBM Plex Mono", monospace';
+  ga.fillText('SUPERFICIE · P₂ = 1 atm', 6, top-13);
+
+  /* lecho marino */
+  const gR=ga.createLinearGradient(0,bot,0,H);
+  gR.addColorStop(0,'#1A1410'); gR.addColorStop(0.3,'#14100C'); gR.addColorStop(1,'#0A0806');
+  ga.fillStyle=gR; ga.fillRect(0,bot,W,H-bot);
+  for(let i=0;i<22;i++){
+    ga.fillStyle='rgba(40,28,18,.3)';
+    ga.beginPath(); ga.arc((i*97)%W, bot+((i*43)%(H-bot)), 2+((i*17)%6),0,7); ga.fill();
+  }
+  ga.beginPath();
+  for(let x=0;x<=W;x+=5){ const wy=bot+Math.sin(x/15)*1.5+Math.sin(x/40)*2; x===0?ga.moveTo(x,wy):ga.lineTo(x,wy); }
+  ga.strokeStyle='rgba(196,118,47,.4)'; ga.lineWidth=1.5; ga.stroke();
+  ga.fillStyle='#C4762F'; ga.font='600 10px "IBM Plex Mono", monospace';
+  ga.fillText('LECHO MARINO · CABEZA DE POZO', 6, bot+16);
+
+  /* tubería */
+  ga.strokeStyle='rgba(0,0,0,.3)'; ga.lineWidth=10;
+  ga.beginPath(); ga.moveTo(W/2+2,top); ga.lineTo(W/2+2,bot); ga.stroke();
+  const gP=ga.createLinearGradient(W/2-4,0,W/2+4,0);
+  gP.addColorStop(0,'rgba(80,80,90,.6)'); gP.addColorStop(0.3,'rgba(140,140,150,.5)');
+  gP.addColorStop(0.7,'rgba(100,100,110,.5)'); gP.addColorStop(1,'rgba(60,60,70,.6)');
+  ga.strokeStyle=gP; ga.lineWidth=6;
+  ga.beginPath(); ga.moveTo(W/2,top); ga.lineTo(W/2,bot); ga.stroke();
+  for(let f=0.1;f<1;f+=0.12){
+    ga.fillStyle='rgba(160,160,170,.35)';
+    ga.fillRect(W/2-5, top+(bot-top)*f-1, 10, 3);
+  }
+
+  /* burbuja */
+  const y = bot - (bot-top)*prog, d = S.h*(1-prog);
+  const Pd = (K.P0+K.RHO_MAR*K.G*d)/K.P0;
+  const Vd = R.P1atm*S.V1/Pd;
+  const rad = 5*Math.cbrt(Vd/S.V1), radCap = Math.min(rad, W/2-16);
+
+  const gG=ga.createRadialGradient(W/2,y,radCap*0.8,W/2,y,radCap*2);
+  gG.addColorStop(0,'rgba(240,194,75,.12)'); gG.addColorStop(1,'rgba(240,194,75,0)');
+  ga.fillStyle=gG; ga.beginPath(); ga.arc(W/2,y,radCap*2,0,7); ga.fill();
+
+  const gB=ga.createRadialGradient(W/2-radCap*0.3,y-radCap*0.3,0,W/2,y,radCap);
+  gB.addColorStop(0,'rgba(255,230,140,.35)'); gB.addColorStop(0.5,'rgba(240,194,75,.22)');
+  gB.addColorStop(0.8,'rgba(220,170,50,.15)'); gB.addColorStop(1,'rgba(200,150,40,.08)');
+  ga.beginPath(); ga.arc(W/2,y,radCap,0,7); ga.fillStyle=gB; ga.fill();
+  ga.strokeStyle='rgba(240,194,75,.7)'; ga.lineWidth=2; ga.stroke();
+  if(radCap>6){
+    ga.beginPath(); ga.arc(W/2-radCap*0.25,y-radCap*0.3,radCap*0.2,0,7);
+    ga.fillStyle='rgba(255,255,255,.15)'; ga.fill();
+  }
+  if(ascendiendo && prog<0.95){
+    for(let i=0;i<6;i++){
+      const by=y+radCap+10+i*12+Math.sin(ta*3+i*2)*4, bx=W/2+Math.sin(ta*2+i*1.5)*8;
+      if(by<bot){
+        ga.beginPath(); ga.arc(bx,by,1.4+(i%3)*0.6,0,7);
+        ga.fillStyle='rgba(240,194,75,.2)'; ga.fill();
+        ga.strokeStyle='rgba(240,194,75,.35)'; ga.lineWidth=0.5; ga.stroke();
+      }
+    }
+  }
+
+  ga.fillStyle='rgba(6,18,25,.88)'; ga.fillRect(0,0,W,30);
+  ga.fillStyle='#F0C24B'; ga.font='600 13px "IBM Plex Mono", monospace';
+  ga.fillText('V = '+nf(Vd,2)+' m³', 12, 20);
+  ga.fillStyle='#4FC3D9'; ga.font='500 12px "IBM Plex Mono", monospace';
+  ga.fillText('P = '+nf(Pd,1)+' atm   ·   prof. '+Math.round(d)+' m', 140, 20);
+
+  const rg=$('railGas');
+  rg.style.opacity = ascendiendo? '1':'0';
+  rg.style.top = (window.innerHeight*(1-prog)*0.9+20)+'px';
+  const sz=Math.min(26,6+rad*0.35);
+  rg.style.width=sz+'px'; rg.style.height=sz+'px';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIENZO 3 · MEMBRANA CELULAR  (nuevo)
+   Corte transversal: medio extracelular / bicapa / citoplasma
+   ═══════════════════════════════════════════════════════════ */
+const cMem = $('membrana'), gm = cMem.getContext('2d');
+const hidrocarburos = [];
+for(let i=0;i<60;i++) hidrocarburos.push({
+  x:Math.random(), y:Math.random(), v:0.15+Math.random()*0.35, r:2.5+Math.random()*2, fase:Math.random()*6
+});
+
+function dibujarMembrana(){
+  const W=cMem.width, H=cMem.height, ta=Date.now()/1000;
+  const yMemTop=H*0.42, yMemBot=H*0.58;      // bicapa
+  const act=R.bomba;                          // actividad de la bomba 0..1
+  const conc=Math.min(1, R.C/120);            // concentración normalizada
+
+  /* medio extracelular */
+  const gE=gm.createLinearGradient(0,0,0,yMemTop);
+  gE.addColorStop(0,'#0C3552'); gE.addColorStop(1,'#0A2A3E');
+  gm.fillStyle=gE; gm.fillRect(0,0,W,yMemTop);
+  /* citoplasma */
+  const gC=gm.createLinearGradient(0,yMemBot,0,H);
+  gC.addColorStop(0,'#12303A'); gC.addColorStop(1,'#0B2028');
+  gm.fillStyle=gC; gm.fillRect(0,yMemBot,W,H-yMemBot);
+
+  /* etiquetas de compartimento */
+  gm.font='600 10px "IBM Plex Mono", monospace';
+  gm.fillStyle='rgba(143,165,168,.85)';
+  gm.fillText('MEDIO EXTRACELULAR · agua de mar contaminada', 12, 20);
+  gm.fillText('CITOPLASMA · interior de la célula', 12, H-12);
+
+  /* ── iones de fondo ── */
+  /* Na+ afuera (siempre abundante), K+ adentro */
+  const naFuera = 22, kDentro = 18;
+  gm.font='9px "IBM Plex Mono", monospace';
+  for(let i=0;i<naFuera;i++){
+    const x=((i*61)%(W-40))+20, y=34+((i*37)%(yMemTop-52));
+    gm.beginPath(); gm.arc(x,y,4,0,7);
+    gm.fillStyle='rgba(79,195,217,.5)'; gm.fill();
+    gm.fillStyle='rgba(220,240,245,.75)'; gm.fillText('Na', x-6, y+3);
+  }
+  for(let i=0;i<kDentro;i++){
+    const x=((i*73)%(W-40))+20, y=yMemBot+22+((i*41)%(H-yMemBot-46));
+    gm.beginPath(); gm.arc(x,y,4,0,7);
+    gm.fillStyle='rgba(95,191,142,.45)'; gm.fill();
+    gm.fillStyle='rgba(225,245,235,.75)'; gm.fillText('K', x-4, y+3);
+  }
+  /* Na+ que se acumula adentro cuando la bomba falla */
+  const naAcum = Math.round((1-act)*14);
+  for(let i=0;i<naAcum;i++){
+    const x=((i*89)%(W-60))+30, y=yMemBot+30+((i*53)%(H-yMemBot-58));
+    gm.beginPath(); gm.arc(x,y,4.5,0,7);
+    gm.fillStyle='rgba(232,84,58,.55)'; gm.fill();
+    gm.fillStyle='rgba(255,235,230,.85)'; gm.fillText('Na', x-6, y+3);
+  }
+
+  /* ── bicapa lipídica ── */
+  const paso=22, cabeza=5.5;
+  gm.save();
+  /* núcleo hidrofóbico */
+  gm.fillStyle='rgba(240,214,160,.10)';
+  gm.fillRect(0,yMemTop+cabeza,W,yMemBot-yMemTop-cabeza*2);
+  for(let x=paso/2; x<W; x+=paso){
+    /* capa superior: cabeza arriba, colas hacia el centro */
+    gm.strokeStyle='rgba(230,205,160,.5)'; gm.lineWidth=1.6;
+    [-3.2,3.2].forEach(off=>{
+      gm.beginPath(); gm.moveTo(x+off, yMemTop+cabeza);
+      gm.quadraticCurveTo(x+off+2.2, (yMemTop+yMemBot)/2-4, x+off, (yMemTop+yMemBot)/2-1);
+      gm.stroke();
+    });
+    gm.beginPath(); gm.arc(x, yMemTop+cabeza, cabeza,0,7);
+    gm.fillStyle='rgba(240,214,160,.82)'; gm.fill();
+    /* capa inferior */
+    [-3.2,3.2].forEach(off=>{
+      gm.beginPath(); gm.moveTo(x+off, yMemBot-cabeza);
+      gm.quadraticCurveTo(x+off+2.2, (yMemTop+yMemBot)/2+4, x+off, (yMemTop+yMemBot)/2+1);
+      gm.stroke();
+    });
+    gm.beginPath(); gm.arc(x, yMemBot-cabeza, cabeza,0,7);
+    gm.fillStyle='rgba(240,214,160,.82)'; gm.fill();
+  }
+  gm.restore();
+  gm.fillStyle='rgba(240,214,160,.9)'; gm.font='600 9.5px "IBM Plex Mono", monospace';
+  gm.fillText('BICAPA LIPÍDICA', 12, yMemTop-8);
+
+  /* ── moléculas de hidrocarburo: transporte pasivo ── */
+  const nActivos = Math.round(hidrocarburos.length*Math.max(0.06, conc));
+  for(let i=0;i<nActivos;i++){
+    const p=hidrocarburos[i];
+    p.y += p.v*0.0022;
+    if(p.y>1){ p.y=0; p.x=Math.random(); }
+    const x=p.x*(W-40)+20;
+    const yy=p.y*H;
+    const enMembrana = yy>yMemTop && yy<yMemBot;
+    gm.save();
+    gm.translate(x, yy);
+    gm.rotate(ta*0.6+p.fase);
+    gm.beginPath();
+    for(let a=0;a<6;a++){
+      const ang=a*Math.PI/3, rx=Math.cos(ang)*p.r, ry=Math.sin(ang)*p.r;
+      a===0? gm.moveTo(rx,ry): gm.lineTo(rx,ry);
+    }
+    gm.closePath();
+    gm.fillStyle = enMembrana ? 'rgba(196,118,47,.95)' : 'rgba(138,75,31,.8)';
+    gm.fill();
+    gm.strokeStyle='rgba(232,140,60,.7)'; gm.lineWidth=0.8; gm.stroke();
+    gm.restore();
+  }
+  /* flecha de difusión */
+  gm.strokeStyle='rgba(196,118,47,.55)'; gm.lineWidth=1.5; gm.setLineDash([4,4]);
+  gm.beginPath(); gm.moveTo(W-38, yMemTop-42); gm.lineTo(W-38, yMemBot+42); gm.stroke();
+  gm.setLineDash([]);
+  gm.beginPath(); gm.moveTo(W-42, yMemBot+36); gm.lineTo(W-38, yMemBot+44); gm.lineTo(W-34, yMemBot+36);
+  gm.strokeStyle='rgba(196,118,47,.8)'; gm.stroke();
+  gm.save(); gm.translate(W-46, yMemTop-46); gm.rotate(-Math.PI/2);
+  gm.fillStyle='rgba(196,118,47,.9)'; gm.font='600 9px "IBM Plex Mono", monospace';
+  gm.fillText('DIFUSIÓN SIMPLE · sin ATP', -110, 0);
+  gm.restore();
+
+  /* ── bomba Na+/K+-ATPasa ── */
+  const bx=W*0.38, bw=64, bh=yMemBot-yMemTop+16;
+  const by=yMemTop-8;
+  const colBomba = act>0.6? '#5FBF8E' : act>0.25? '#F0C24B' : '#E8543A';
+  gm.save();
+  /* cuerpo de la proteína */
+  gm.beginPath();
+  gm.moveTo(bx-bw/2, by);
+  gm.lineTo(bx+bw/2, by);
+  gm.lineTo(bx+bw/2-9, by+bh);
+  gm.lineTo(bx-bw/2+9, by+bh);
+  gm.closePath();
+  const gBm=gm.createLinearGradient(bx-bw/2,by,bx+bw/2,by+bh);
+  gBm.addColorStop(0, colBomba+'55'); gBm.addColorStop(0.5, colBomba+'33'); gBm.addColorStop(1, colBomba+'55');
+  gm.fillStyle=gBm; gm.fill();
+  gm.strokeStyle=colBomba; gm.lineWidth=2; gm.stroke();
+  /* canal interno */
+  gm.beginPath();
+  gm.moveTo(bx-9, by+4); gm.lineTo(bx+9, by+4);
+  gm.lineTo(bx+5, by+bh-4); gm.lineTo(bx-5, by+bh-4);
+  gm.closePath();
+  gm.fillStyle='rgba(8,22,31,.55)'; gm.fill();
+  gm.restore();
+
+  /* ciclo de bombeo: solo si hay actividad */
+  const ciclo = (ta*act*0.7)%1;
+  if(act>0.08){
+    /* 3 Na+ saliendo */
+    for(let i=0;i<3;i++){
+      const f=(ciclo+i*0.14)%1;
+      const yy=by+bh-6-(bh-12)*f;
+      const xx=bx+(i-1)*7;
+      gm.globalAlpha=Math.min(1,act*1.4)*(f<0.9?1:(1-f)*10);
+      gm.beginPath(); gm.arc(xx,yy,4,0,7);
+      gm.fillStyle='rgba(79,195,217,.9)'; gm.fill();
+      gm.fillStyle='#0A2A3E'; gm.font='600 8px "IBM Plex Mono", monospace';
+      gm.fillText('Na', xx-6, yy+3);
+      gm.globalAlpha=1;
+    }
+    /* 2 K+ entrando */
+    for(let i=0;i<2;i++){
+      const f=(ciclo+0.5+i*0.18)%1;
+      const yy=by+6+(bh-12)*f;
+      const xx=bx+(i-0.5)*13;
+      gm.globalAlpha=Math.min(1,act*1.4)*(f<0.9?1:(1-f)*10);
+      gm.beginPath(); gm.arc(xx,yy,4,0,7);
+      gm.fillStyle='rgba(95,191,142,.9)'; gm.fill();
+      gm.fillStyle='#0B2028'; gm.font='600 8px "IBM Plex Mono", monospace';
+      gm.fillText('K', xx-4, yy+3);
+      gm.globalAlpha=1;
+    }
+    /* ATP consumido */
+    const pulso=0.5+0.5*Math.sin(ta*act*4.4);
+    gm.globalAlpha=0.35+pulso*0.5*act;
+    gm.beginPath(); gm.arc(bx-bw/2-16, by+bh*0.5, 9,0,7);
+    gm.fillStyle='rgba(240,194,75,.85)'; gm.fill();
+    gm.fillStyle='#08161F'; gm.font='700 8px "IBM Plex Mono", monospace';
+    gm.fillText('ATP', bx-bw/2-25, by+bh*0.5+3);
+    gm.globalAlpha=1;
+  } else {
+    /* bomba detenida */
+    gm.fillStyle='rgba(232,84,58,.9)'; gm.font='700 11px "IBM Plex Mono", monospace';
+    gm.fillText('BOMBA', bx-24, by+bh*0.45);
+    gm.fillText('DETENIDA', bx-31, by+bh*0.45+13);
+  }
+
+  /* etiqueta de la bomba */
+  gm.fillStyle='rgba(6,18,25,.8)'; gm.fillRect(bx-bw/2-6, by+bh+6, 152, 30);
+  gm.fillStyle=colBomba; gm.font='600 10px "IBM Plex Mono", monospace';
+  gm.fillText('Na⁺/K⁺-ATPasa', bx-bw/2, by+bh+19);
+  gm.font='9px "IBM Plex Mono", monospace';
+  gm.fillStyle='rgba(220,230,228,.8)';
+  gm.fillText('actividad: '+nf(act*100,1)+' %  ·  3 Na⁺ ↑ / 2 K⁺ ↓', bx-bw/2, by+bh+31);
+
+  /* ── indicador de estado celular ── */
+  const estado = R.viab>0.7? ['HOMEOSTASIS ESTABLE','#5FBF8E']
+               : R.viab>0.3? ['GRADIENTE IÓNICO EN RIESGO','#F0C24B']
+               : ['LISIS CELULAR POR ÓSMOSIS','#E8543A'];
+  gm.fillStyle='rgba(6,18,25,.85)'; gm.fillRect(W-232, H-42, 220, 30);
+  gm.fillStyle=estado[1]; gm.font='700 11px "IBM Plex Mono", monospace';
+  gm.fillText(estado[0], W-224, H-28);
+  gm.font='9px "IBM Plex Mono", monospace'; gm.fillStyle='rgba(220,230,228,.75)';
+  gm.fillText('C = '+nf(R.C,1)+' µg/L  ·  viabilidad '+pct(R.viab), W-224, H-17);
+
+  /* barra de concentración */
+  gm.fillStyle='rgba(220,230,228,.12)'; gm.fillRect(12, 30, 150, 5);
+  gm.fillStyle='#C4762F'; gm.fillRect(12, 30, 150*conc, 5);
+  gm.fillStyle='rgba(143,165,168,.8)'; gm.font='8.5px "IBM Plex Mono", monospace';
+  gm.fillText('hidrocarburo disuelto', 12, 45);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LIENZO 4 · RADAR DE MODELOS DE DESARROLLO
+   ═══════════════════════════════════════════════════════════ */
+const cRad = $('radar'), gr = cRad.getContext('2d');
+const EJES = ['Rentabilidad\ncorporativa','Integridad\necológica','Pacto\nsocial','Sostenibilidad\nintergeneracional'];
+const REF_EXTRACT = [95,20,25,15];
+const REF_ECO     = [40,90,85,90];
+
+function poligono(ctx,cx,cy,rad,vals,color,relleno,ancho,guiones){
+  ctx.beginPath();
+  vals.forEach((v,i)=>{
+    const ang=-Math.PI/2 + i*Math.PI/2;
+    const rr=rad*Math.max(0,Math.min(100,v))/100;
+    const x=cx+Math.cos(ang)*rr, y=cy+Math.sin(ang)*rr;
+    i===0? ctx.moveTo(x,y): ctx.lineTo(x,y);
+  });
+  ctx.closePath();
+  if(relleno){ ctx.fillStyle=relleno; ctx.fill(); }
+  ctx.setLineDash(guiones||[]);
+  ctx.strokeStyle=color; ctx.lineWidth=ancho||2; ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function dibujarRadar(){
+  const W=cRad.width, H=cRad.height;
+  gr.fillStyle='#061219'; gr.fillRect(0,0,W,H);
+  const cx=W/2, cy=H*0.47, rad=Math.min(W,H)*0.32;
+
+  /* anillos */
+  for(let n=1;n<=4;n++){
+    gr.beginPath();
+    for(let i=0;i<=4;i++){
+      const ang=-Math.PI/2+i*Math.PI/2, rr=rad*n/4;
+      const x=cx+Math.cos(ang)*rr, y=cy+Math.sin(ang)*rr;
+      i===0? gr.moveTo(x,y): gr.lineTo(x,y);
+    }
+    gr.strokeStyle='rgba(220,230,228,.1)'; gr.lineWidth=1; gr.stroke();
+    gr.fillStyle='rgba(143,165,168,.45)'; gr.font='8.5px "IBM Plex Mono", monospace';
+    gr.fillText(String(n*25), cx+3, cy-rad*n/4+3);
+  }
+  /* ejes */
+  for(let i=0;i<4;i++){
+    const ang=-Math.PI/2+i*Math.PI/2;
+    gr.beginPath(); gr.moveTo(cx,cy);
+    gr.lineTo(cx+Math.cos(ang)*rad, cy+Math.sin(ang)*rad);
+    gr.strokeStyle='rgba(220,230,228,.14)'; gr.lineWidth=1; gr.stroke();
+  }
+
+  /* referencias */
+  poligono(gr,cx,cy,rad,REF_EXTRACT,'rgba(196,118,47,.55)',null,1.5,[5,4]);
+  poligono(gr,cx,cy,rad,REF_ECO,'rgba(95,191,142,.5)',null,1.5,[5,4]);
+  /* escenario actual */
+  poligono(gr,cx,cy,rad,[R.eje1,R.eje2,R.eje3,R.eje4],'#F0C24B','rgba(240,194,75,.16)',2.4);
+  /* vértices */
+  [R.eje1,R.eje2,R.eje3,R.eje4].forEach((v,i)=>{
+    const ang=-Math.PI/2+i*Math.PI/2, rr=rad*Math.max(0,Math.min(100,v))/100;
+    gr.beginPath(); gr.arc(cx+Math.cos(ang)*rr, cy+Math.sin(ang)*rr, 4.5,0,7);
+    gr.fillStyle='#F0C24B'; gr.fill();
+  });
+
+  /* etiquetas */
+  const vals=[R.eje1,R.eje2,R.eje3,R.eje4];
+  gr.textAlign='center';
+  EJES.forEach((lbl,i)=>{
+    const ang=-Math.PI/2+i*Math.PI/2;
+    const lx=cx+Math.cos(ang)*(rad+40), ly=cy+Math.sin(ang)*(rad+40);
+    const lineas=lbl.split('\n');
+    gr.font='600 11px "IBM Plex Mono", monospace';
+    gr.fillStyle='rgba(220,230,228,.9)';
+    lineas.forEach((ln,j)=> gr.fillText(ln, lx, ly + j*13 - (lineas.length-1)*6));
+    gr.font='700 15px "IBM Plex Mono", monospace';
+    gr.fillStyle='#F0C24B';
+    gr.fillText(nf(vals[i],0), lx, ly + lineas.length*13 + 2);
+  });
+  gr.textAlign='left';
+
+  /* brecha */
+  const mx=Math.max(...vals), mn=Math.min(...vals);
+  gr.fillStyle='rgba(6,18,25,.85)'; gr.fillRect(10,H-34,240,26);
+  gr.font='10px "IBM Plex Mono", monospace';
+  gr.fillStyle= mx-mn>50? '#E8543A' : mx-mn>25? '#F0C24B':'#5FBF8E';
+  gr.fillText('brecha entre ejes: '+nf(mx-mn,0)+' puntos', 18, H-17);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REPORTE FORENSE DINÁMICO
+   El análisis se redacta según los valores calculados.
+   ═══════════════════════════════════════════════════════════ */
+let textoPlano = '';
+
+function redactarEvidencias(){
+  const med=[]; if(S.disp)med.push('dispersantes químicos'); if(S.cont)med.push('contención mecánica');
+  if(S.quema)med.push('quema in situ'); if(S.kill)med.push('cierre del pozo');
+  const medidas = med.length? med.join(', ') : 'ninguna medida activada';
+  const nMed = med.length;
+  const bombaPct = R.bomba*100, bloqPct = R.bloqueo*100;
+
+  const profClase = S.h<500?'poco profundo':S.h<1200?'moderadamente profundo':'de profundidad extrema';
+  const facClase = R.factor<30?'moderado y técnicamente contenible':R.factor<100?'severo pero teóricamente manejable':'extremo e industrialmente ingobernable';
+  const areaClase = R.area<10000?'localizada':R.area<60000?'regional':'extensa y comparable a un país pequeño';
+  const bombaClase = bombaPct>80?'mayoritariamente funcional':bombaPct>40?'significativamente comprometida':bombaPct>15?'gravemente inhibida':'prácticamente anulada';
+  const viabClase = R.viab*100>70?'aún viable':R.viab*100>30?'en riesgo crítico':'colapsada';
+  const prodClase = R.prod*100>80?'mayoritariamente conservada':R.prod*100>40?'reducida a menos de la mitad':'casi completamente eliminada';
+
+  /* ── [2] PRESIÓN ── */
+  let aFis;
+  if(S.h < 500){
+    aFis = `A ${nf(S.h,0)} m de profundidad la presión hidrostática es de ${nf(R.P1atm,1)} atm y el factor de expansión del gas es ${nf(R.factor,0)}×. Este valor es **${facClase}**: un BOP estándar puede contener esta descompresión si funciona correctamente. A esta profundidad el desastre habría sido evitable con los protocolos mínimos de seguridad industrial. Esto demuestra que perforar a profundidades extremas no era la única opción técnica disponible, sino una elección económica que multiplicó el riesgo.`;
+  } else if(S.h < 1200){
+    aFis = `A ${nf(S.h,0)} m la presión alcanza ${nf(R.P1atm,1)} atm y el gas se expande ${nf(R.factor,0)} veces al llegar a superficie. La Ley de Boyle muestra que ${nf(S.V1,1)} m³ de metano comprimido se convierten en ${nf(R.V2,1)} m³ a presión atmosférica. Este factor es **${facClase}**: exige un BOP de alta especificación operando sin fallo alguno. El margen de error de ingeniería es estrecho, pero la tecnología existe. El problema no es solo técnico sino de gestión del riesgo: ¿quién absorbe las consecuencias si el margen falla?`;
+  } else {
+    aFis = `A ${nf(S.h,0)} m bajo la superficie, la columna de agua de mar ejerce una presión de ${nf(R.P1atm,1)} atm (${nf(R.P1/1e6,2)} MPa). La Ley de Boyle dicta que ${nf(S.V1,1)} m³ de gas metano comprimido a esa presión se expandirán a **${nf(R.V2,1)} m³** al alcanzar la superficie. Este factor de expansión de ${nf(R.factor,0)}× es **${facClase}**. El BOP debía contener un gas que multiplica su volumen ${nf(R.factor,0)} veces mientras asciende. Ese número no era desconocido: se calcula con P₁ = P₀ + ρ·g·h, que es contenido de física de bachillerato. **El riesgo era calculable antes de perforar.**`;
+  }
+
+  /* ── [3] GEOMETRÍA ── */
+  let aGeo;
+  const desplaz = S.D*S.t;
+  if(S.t < 15){
+    aGeo = `En los primeros ${Math.round(S.t)} días el volumen derramado (${nf(R.Vtot,0)} m³ a ${nf(R.Qef,0)} bbl/día) genera una mancha de radio ${nf(R.r,1)} km y área ${nf(R.area,0)} km², todavía **${areaClase}**. El centro se ubica en (${nf(R.h_c,1)}, ${nf(R.k_c,1)}) respecto al pozo, desplazado por la marea semidiurna (A = ${nf(S.A,0)} km, T = 12,42 h) y la corriente (D = ${nf(S.D,2)} km/día). ` +
+      (R.hayImpacto
+        ? `Pese al poco tiempo transcurrido la mancha ya tocó la costa: d = ${nf(R.d_costa,1)} km es menor que r = ${nf(R.r,1)} km, y la cuerda 2·√(r² − d²) entrega **${nf(R.litoral,0)} km de litoral comprometido**.`
+        : `La distancia del centro a la costa (d = ${nf(R.d_costa,1)} km) aún supera el radio, por lo que la intersección circunferencia-recta no tiene solución real: el contaminante no toca tierra todavía. Pero la deriva de ${nf(S.D,2)} km/día lo acerca cada día.`);
+  } else if(S.t < 50){
+    aGeo = `Tras ${Math.round(S.t)} días de fuga continua a ${nf(R.Qef,0)} bbl/día, el volumen total derramado alcanza ${nf(R.Vtot,0)} m³. De ese volumen, el ${pct(R.fSup)} permanece en superficie como película de ${nf(S.e,1)} µm, generando un radio de ${nf(R.r,1)} km y un área **${areaClase}** de ${nf(R.area,0)} km². La ecuación de la circunferencia en este instante es (x − ${nf(R.h_c,1)})² + (y − ${nf(R.k_c,1)})² = ${nf(R.r,1)}². El término lineal D·t acumula ${nf(desplaz,1)} km de desplazamiento neto hacia la costa. ` +
+      (R.hayImpacto
+        ? `La intersección con la línea costera es positiva (d = ${nf(R.d_costa,1)} km < r): el litoral afectado mide **${nf(R.litoral,0)} km**.`
+        : `Todavía no hay contacto costero (d > r).`);
+  } else {
+    aGeo = `Al día ${Math.round(S.t)} el vertido acumulado es de ${nf(R.Vtot,0)} m³. El ${pct(R.fSup)} que permanece en superficie se extiende como película de ${nf(S.e,1)} µm, generando una circunferencia de radio r = √(V/(π·e)) = **${nf(R.r,1)} km**, con un área **${areaClase}** de ${nf(R.area,0)} km². La trayectoria espiral del centro refleja la superposición de dos movimientos: la oscilación sinusoidal de la marea (período 12,42 h) y la traslación lineal de la corriente (${nf(S.D,2)} km/día, acumulando ${nf(desplaz,1)} km). ` +
+      (R.hayImpacto
+        ? `La distancia centro-costa se reduce a d = ${nf(R.d_costa,1)} km, inferior al radio. La intersección circunferencia-recta entrega dos puntos de contacto, y la cuerda que los une mide **${nf(R.litoral,0)} km**: ese es el tramo de litoral de Luisiana directamente expuesto al crudo.`
+        : `Aún sin contacto costero: la geometría indica que ocurrirá cuando D·t supere la diferencia entre la distancia base y el radio.`);
+  }
+
+  /* ── [4] TOXICIDAD ── */
+  let aBio;
+  if(S.disp && R.C > 50){
+    aBio = `Los dispersantes fragmentaron la mancha superficial, pero la consecuencia biológica es devastadora: el hidrocarburo que antes flotaba bloqueando la luz está ahora **disuelto en la columna de agua** a ${nf(R.C,1)} µg/L, muy por encima de la CI₅₀ de 20 µg/L. Las moléculas lipofílicas (log Kow = 4,5) atraviesan la membrana por difusión simple —transporte pasivo, sin gasto de ATP— siguiendo el gradiente de concentración. Dentro de la célula inactivan la bomba Na⁺/K⁺-ATPasa, que opera al ${nf(bombaPct,1)}%: está **${bombaClase}**. Sin esa bomba la célula no mantiene su gradiente electroquímico, se acumula sodio adentro, entra agua por ósmosis y la célula estalla. La homeostasis está **${viabClase}** (${pct(R.viab)}). Paradójicamente la PAR ahora pasa mejor (bloqueo ${pct(R.bloqueo)}, producción primaria ${prodClase} con ${pct(R.prod)}). **Los dispersantes no eliminaron el daño: lo trasladaron de la superficie a la columna de agua, donde es invisible pero más letal a nivel celular.**`;
+  } else if(bloqPct > 60){
+    aBio = `La película de crudo bloquea el **${nf(bloqPct,1)}%** de la radiación fotosintéticamente activa, según Beer-Lambert (I/I₀ = e^(−κ·e), con κ = 2,5×10⁵ m⁻¹ y e = ${nf(S.e,1)} µm). El fitoplancton solo recibe el ${pct(R.prod)} de la luz que necesita; su producción está **${prodClase}**. Como es la base del primer nivel trófico, su caída arrastra toda la cadena: zooplancton, peces, aves y mamíferos marinos. En paralelo, la fracción disuelta (${nf(R.C,1)} µg/L) entra a las células por transporte pasivo: las moléculas lipofílicas cruzan la bicapa sin gasto de energía, solo porque su concentración es mayor fuera que dentro. La bomba Na⁺/K⁺-ATPasa, que realiza el transporte activo consumiendo ATP, funciona al ${nf(bombaPct,1)}% y está **${bombaClase}**. El índice combinado de viabilidad celular es ${pct(R.viab)}: la homeostasis está **${viabClase}**.`;
+  } else {
+    aBio = `Con una película de ${nf(S.e,1)} µm el bloqueo de PAR es ${nf(bloqPct,1)}% y la producción primaria se conserva en ${pct(R.prod)}: el fitoplancton aún puede sostener la cadena trófica. El hidrocarburo disuelto en la columna tiene una concentración de ${nf(R.C,1)} µg/L. Por transporte pasivo (difusión simple a través de la bicapa lipídica) las moléculas lipofílicas entran a la célula siguiendo el gradiente, sin requerir energía. La bomba Na⁺/K⁺-ATPasa —que consume 1 ATP por ciclo para mover 3 Na⁺ hacia afuera y 2 K⁺ hacia adentro contra gradiente— funciona al ${nf(bombaPct,1)}%, un nivel **${bombaClase}**. La homeostasis celular está **${viabClase}** (${pct(R.viab)}).`;
+  }
+
+  /* ── [5] GOBERNANZA ── */
+  let aSoc;
+  if(nMed === 0){
+    aSoc = `Sin ninguna medida activada, la corporación no ha invertido un solo dólar mientras la sociedad absorbe una externalidad de **${usd(R.ext)}**. No existe razón calculable porque el denominador es cero: la privatización de las ganancias es total y la socialización de las pérdidas absoluta. Es el caso más extremo de ruptura del contrato social. Los ejes quedan en rentabilidad ${nf(R.eje1,0)}/100 (alta precisamente porque no se gastó nada), integridad ecológica ${nf(R.eje2,0)}, pacto social ${nf(R.eje3,0)} y sostenibilidad ${nf(R.eje4,0)}. Hobbes, Locke y Rousseau argumentarían que el Estado, al no obligar una respuesta, incumplió su obligación fundamental de protección. Bajo el velo de ignorancia de Rawls, la peor posición implica perder el ${pct(R.perdPesca)} del ingreso pesquero regional.`;
+  } else if(S.disp && !S.kill){
+    aSoc = `Con dispersantes (${usd(R.costoE)} invertidos) la corporación eligió la medida más barata y rápida: fragmentar la mancha visible para reducir la presión mediática. Pero el simulador revela el trade-off oculto: la mancha superficial se redujo mientras la concentración en la columna subió a ${nf(R.C,1)} µg/L, inhibiendo la bomba Na⁺/K⁺ en un ${nf(100-bombaPct,1)}%. **El daño no desapareció: se volvió invisible.** La razón pérdida social / inversión privada es **${isFinite(R.ratio)?nf(R.ratio,0):'∞'} : 1**. Esa asimetría es exactamente lo que el contractualismo llama privatización de las ganancias y socialización de las pérdidas. Kant añadiría que elegir dispersantes sobre el cierre del pozo revela la ilusión de control: se trató el síntoma sin atacar la causa (${nf(S.Q,0)} bbl/día), porque cerrar el pozo significaba perder el yacimiento.`;
+  } else if(S.kill && S.cont){
+    aSoc = `La combinación de cierre del pozo y contención mecánica es la respuesta más costosa (${usd(R.costoE)}) pero la más efectiva: reduce el caudal un 85 % y retira crudo del sistema en vez de reubicarlo. El área cae a ${nf(R.area,0)} km² y la externalidad a ${usd(R.ext)}. La razón baja a **${isFinite(R.ratio)?nf(R.ratio,0):'∞'} : 1** —sigue siendo desigual, pero es la configuración más cercana a un equilibrio: rentabilidad ${nf(R.eje1,0)}, ecología ${nf(R.eje2,0)}, pacto social ${nf(R.eje3,0)}, sostenibilidad ${nf(R.eje4,0)}. Aun así, ningún escenario maximiza los cuatro ejes a la vez. Rawls observaría que la peor posición (${pct(R.perdPesca)} del ingreso pesquero) sigue siendo inaceptable bajo el velo de ignorancia. La lección kantiana persiste: **el factor de ${nf(R.factor,0)}× era conocible, y la decisión correcta era no perforar a esta profundidad con esta tecnología.**`;
+  } else if(S.kill){
+    aSoc = `El cierre del pozo reduce el caudal de ${nf(S.Q,0)} a ${nf(R.Qef,0)} bbl/día, atacando la causa raíz. Es la medida que más se retrasó en la respuesta real, porque cerrar el pozo significaba abandonar el yacimiento: una decisión que priorizó recuperar la inversión sobre proteger el ecosistema. Con ${usd(R.costoE)} invertidos, la externalidad baja a ${usd(R.ext)}, pero la razón sigue en **${isFinite(R.ratio)?nf(R.ratio,0):'∞'} : 1**. Los ejes quedan en rentabilidad ${nf(R.eje1,0)}, ecología ${nf(R.eje2,0)}, pacto social ${nf(R.eje3,0)}, sostenibilidad ${nf(R.eje4,0)}. El retraso en esta medida es, en términos contractualistas, la evidencia más clara de que el interés privado prevaleció sobre el deber estatal de protección.`;
+  } else {
+    aSoc = `Con ${medidas} (${usd(R.costoE)} invertidos), la externalidad absorbida por la sociedad es de ${usd(R.ext)}: una razón de **${isFinite(R.ratio)?nf(R.ratio,0):'∞'} : 1**. Los ejes muestran rentabilidad ${nf(R.eje1,0)}/100, integridad ecológica ${nf(R.eje2,0)}/100, pacto social ${nf(R.eje3,0)}/100 y sostenibilidad ${nf(R.eje4,0)}/100. ` +
+      (S.quema?'La quema in situ elimina crudo de la superficie pero traslada el daño a la atmósfera como CO₂ y material particulado: desplaza el problema, no lo resuelve. ':'') +
+      (S.cont?'La contención mecánica es el único método que extrae crudo del sistema, pero su alcance es limitado frente a la escala del vertido. ':'') +
+      `Bajo el velo de ignorancia, nadie aceptaría una configuración donde la peor posición implica perder el ${pct(R.perdPesca)} del ingreso pesquero por una decisión ajena.`;
+  }
+
+  /* ── [6] CONTRAARGUMENTO ── */
+  let aCon;
+  if(R.factor > 100){
+    aCon = `**Objeción:** «fue un defecto inevitable de ingeniería en la frontera tecnológica, un riesgo inherente a la exploración en aguas ultraprofundas». **Refutación:** la Ley de Boyle es una ecuación de primer año de física. El cálculo P₁ = P₀ + ρ·g·h arroja ${nf(R.P1atm,1)} atm a ${nf(S.h,0)} m —un valor determinista, no probabilístico—. El factor de ${nf(R.factor,0)}× era perfectamente conocible antes de perforar. Lo que falló no fue el conocimiento sino la asignación del riesgo: quien tomó la decisión y obtuvo la ganancia no fue quien absorbió las consecuencias. En un esquema donde el costo del riesgo recae sobre quien lo genera, la perforación a ${nf(S.h,0)} m probablemente nunca se habría aprobado.`;
+  } else {
+    aCon = `**Objeción:** «a ${nf(S.h,0)} m el factor de ${nf(R.factor,0)}× es manejable; el problema fue un fallo mecánico puntual del BOP, no la profundidad». **Refutación:** incluso cuando la física es contenible, el modelo de distribución del riesgo sigue siendo desigual. La razón ${isFinite(R.ratio)?nf(R.ratio,0):'∞'} : 1 demuestra que el diseño institucional traslada el costo a un tercero que no lo eligió. Además, la fiabilidad de un BOP no es del 100 %: si un fallo mecánico produce ${nf(R.area,0)} km² de daño, la pregunta relevante no es si el BOP puede funcionar, sino si las consecuencias de que **no** funcione son socialmente aceptables.`;
+  }
+
+  /* ── [7] CONCLUSIÓN ── */
+  const vals=[R.eje1,R.eje2,R.eje3,R.eje4];
+  const ejeMax=Math.max(...vals), ejeMin=Math.min(...vals);
+  let aFin;
+  if(nMed === 0){
+    aFin = `Sin medida alguna activada, este escenario representa la máxima expresión del modelo extractivista: cero inversión en respuesta, máxima externalidad social (${usd(R.ext)}). Los cuatro ejes colapsan excepto la rentabilidad, que se mantiene alta precisamente porque no se gastó nada. El simulador muestra con cifras lo que el contractualismo enuncia como principio: **un sistema donde la ganancia es privada y la pérdida es pública no es un accidente, es una estructura.**`;
+  } else if(ejeMax - ejeMin > 55){
+    aFin = `La brecha de **${nf(ejeMax-ejeMin,0)} puntos** entre el eje más alto (${nf(ejeMax,0)}) y el más bajo (${nf(ejeMin,0)}) evidencia la imposibilidad de equilibrar los cuatro objetivos con esta tecnología a ${nf(S.h,0)} m. Con ${medidas} se mejora algún eje a costa de empeorar otro. La elección entre ejes **no es técnica sino política**: ¿quién decide cuál se sacrifica, y quién paga ese sacrificio? El simulador demuestra que esa pregunta ya tiene respuesta en la configuración actual: paga quien no decidió.`;
+  } else {
+    aFin = `Con ${medidas}, los cuatro ejes se acercan entre sí (rango ${nf(ejeMin,0)} – ${nf(ejeMax,0)}), pero ninguno alcanza un nivel que un evaluador independiente llamaría aceptable. El simulador confirma que **no existe una combinación paramétrica que maximice rentabilidad, integridad ecológica, pacto social y sostenibilidad al mismo tiempo** perforando a ${nf(S.h,0)} m. La conclusión no es que falte tecnología: es que la decisión de perforar a esta profundidad traslada un riesgo físicamente calculable a una sociedad que no lo eligió.`;
+  }
+
+  const SECCIONES = [
+    {n:'01', t:'Tesis', datos:[], txt:'La catástrofe de Deepwater Horizon **no fue un fallo técnico fortuito**, sino la consecuencia previsible de priorizar un modelo de desarrollo extractivista que vulnera el contrato social y desafía los límites físicos y biológicos del planeta.'},
+    {n:'02', t:'Presión y expansión · Causalidad física', datos:[
+      ['Profundidad h', nf(S.h,0)+' m ('+profClase+')'],
+      ['Presión P₁', nf(R.P1atm,1)+' atm'],
+      ['P₁ en pascales', nf(R.P1/1e6,2)+' MPa'],
+      ['Volumen V₁ en fondo', nf(S.V1,1)+' m³'],
+      ['Volumen V₂ en superficie', nf(R.V2,1)+' m³'],
+      ['Factor de expansión', nf(R.factor,0)+'×']
+    ], txt:aFis},
+    {n:'03', t:'Dispersión territorial · Geometría del daño', datos:[
+      ['Caudal efectivo', nf(R.Qef,0)+' bbl/día'+(S.kill?' (−85 %)':'')],
+      ['Volumen derramado', nf(R.Vtot,0)+' m³'],
+      ['Fracción en superficie', pct(R.fSup)],
+      ['Espesor de película', nf(S.e,1)+' µm'],
+      ['Radio r(t)', nf(R.r,1)+' km'],
+      ['Área afectada', nf(R.area,0)+' km²'],
+      ['Centro (h, k)', '('+nf(R.h_c,1)+', '+nf(R.k_c,1)+') km'],
+      ['Distancia centro-costa', nf(R.d_costa,1)+' km'],
+      ['Litoral comprometido', nf(R.litoral,0)+' km']
+    ], txt:aGeo},
+    {n:'04', t:'Toxicidad · Colapso celular', datos:[
+      ['PAR bloqueada', pct(R.bloqueo)],
+      ['Producción primaria', pct(R.prod)],
+      ['Hidrocarburo disuelto', nf(R.C,1)+' µg/L'],
+      ['CI₅₀ de referencia', '20 µg/L'],
+      ['Difusión pasiva', pct(R.difusion)],
+      ['Bomba Na⁺/K⁺ operativa', pct(R.bomba)],
+      ['Homeostasis celular', pct(R.viab)]
+    ], txt:aBio},
+    {n:'05', t:'Justicia · Ruptura del pacto social', datos:[
+      ['Inversión privada', R.costoE>0?usd(R.costoE):'USD 0'],
+      ['Externalidad social', usd(R.ext)],
+      ['Razón social / privada', isFinite(R.ratio)?nf(R.ratio,0)+' : 1':'∞'],
+      ['Pérdida pesquera', pct(R.perdPesca)],
+      ['Rentabilidad corporativa', nf(R.eje1,0)+' / 100'],
+      ['Integridad ecológica', nf(R.eje2,0)+' / 100'],
+      ['Pacto social', nf(R.eje3,0)+' / 100'],
+      ['Sostenibilidad', nf(R.eje4,0)+' / 100']
+    ], txt:aSoc},
+    {n:'06', t:'Contraargumento y refutación', datos:[], txt:aCon},
+    {n:'07', t:'Conclusión socioética', datos:[], txt:aFin}
+  ];
+
+  /* render HTML */
+  const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const neg = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  let html = `<div class="rep-sec"><div class="rep-cab"><span class="rep-num">ESCENARIO</span>
+    <h4>Día ${Math.round(S.t)} · ${fechaDia(S.t)}</h4></div>
+    <div class="rep-cuerpo"><div class="rep-datos">
+      <div><span>Profundidad</span><b>${nf(S.h,0)} m</b></div>
+      <div><span>Caudal</span><b>${nf(S.Q,0)} bbl/día</b></div>
+      <div><span>Espesor película</span><b>${nf(S.e,1)} µm</b></div>
+      <div><span>Medidas activas</span><b>${nMed} de 4</b></div>
+    </div><p class="rep-txt">${esc(medidas.charAt(0).toUpperCase()+medidas.slice(1))}.</p></div></div>`;
+
+  SECCIONES.forEach(sec=>{
+    html += `<div class="rep-sec"><div class="rep-cab"><span class="rep-num">${sec.n}</span><h4>${sec.t}</h4></div><div class="rep-cuerpo">`;
+    if(sec.datos.length){
+      html += '<div class="rep-datos">';
+      sec.datos.forEach(([k,v])=> html += `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`);
+      html += '</div>';
+    }
+    html += `<p class="rep-txt">${neg(sec.txt)}</p></div></div>`;
+  });
+  $('repSalida').innerHTML = html;
+
+  /* versión de texto plano para copiar/descargar */
+  const linea = '═'.repeat(62);
+  const sub   = '─'.repeat(62);
+  const sinNeg = t=>t.replace(/\*\*/g,'');
+  textoPlano =
+`${linea}
+ REPORTE FORENSE · SIMULADOR DEEPWATER HORIZON
+ Día ${Math.round(S.t)} tras la explosión · ${fechaDia(S.t)}
+ Profundidad: ${nf(S.h,0)} m · Caudal: ${nf(S.Q,0)} bbl/día
+ Medidas: ${medidas}
+${linea}
+
+` + SECCIONES.map(sec=>{
+  let b = `[${sec.n}] ${sec.t.toUpperCase()}\n${sub}\n`;
+  if(sec.datos.length){
+    const anchoK = Math.max(...sec.datos.map(d=>d[0].length));
+    sec.datos.forEach(([k,v])=> b += '  '+k.padEnd(anchoK+2,'.')+' '+v+'\n');
+    b += '\n';
+  }
+  b += sinNeg(sec.txt)+'\n';
+  return b;
+}).join('\n') + `\n${linea}
+Modelo educativo con parámetros simplificados y declarados.
+Corporación Colegio San Bonifacio de las Lanzas · Grado 10°
+${linea}`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COMPARADOR DE ESCENARIOS
+   ═══════════════════════════════════════════════════════════ */
+let escenarios = [];
+
+function guardarEscenario(){
+  if(escenarios.length>=3) escenarios.shift();
+  const med=[]; if(S.disp)med.push('disp'); if(S.cont)med.push('cont');
+  if(S.quema)med.push('quema'); if(S.kill)med.push('kill');
+  escenarios.push({
+    nombre: 'Escenario '+String.fromCharCode(65+escenarios.length),
+    h:S.h, Q:S.Q, t:S.t, e:S.e,
+    med: med.length? med.join('+') : 'ninguna',
+    P1:R.P1atm, fac:R.factor, r:R.r, area:R.area, litoral:R.litoral,
+    bloq:R.bloqueo, C:R.C, bomba:R.bomba, viab:R.viab,
+    costo:R.costoE, ext:R.ext, ratio:R.ratio,
+    e1:R.eje1, e2:R.eje2, e3:R.eje3, e4:R.eje4
+  });
+  escenarios.forEach((x,i)=> x.nombre='Escenario '+String.fromCharCode(65+i));
+  pintarComparador();
+}
+
+function pintarComparador(){
+  const cont = $('compContenido');
+  if(!escenarios.length){
+    cont.innerHTML = '<p class="comp-vacio">Aún no has guardado escenarios. Configura los controles y pulsa «Guardar escenario actual».</p>';
+    return;
+  }
+  const FILAS = [
+    ['Profundidad (m)',      x=>nf(x.h,0)],
+    ['Caudal (bbl/día)',     x=>nf(x.Q,0)],
+    ['Día simulado',         x=>Math.round(x.t)],
+    ['Medidas',              x=>x.med],
+    ['—',                    null],
+    ['Presión P₁ (atm)',     x=>nf(x.P1,1)],
+    ['Factor expansión',     x=>nf(x.fac,0)+'×'],
+    ['Radio (km)',           x=>nf(x.r,1)],
+    ['Área (km²)',           x=>nf(x.area,0)],
+    ['Litoral (km)',         x=>nf(x.litoral,0)],
+    ['—',                    null],
+    ['PAR bloqueada',        x=>pct(x.bloq)],
+    ['Hidrocarburo (µg/L)',  x=>nf(x.C,1)],
+    ['Bomba Na⁺/K⁺',         x=>pct(x.bomba)],
+    ['Homeostasis',          x=>pct(x.viab)],
+    ['—',                    null],
+    ['Inversión privada',    x=>x.costo>0?usd(x.costo):'USD 0'],
+    ['Externalidad social',  x=>usd(x.ext)],
+    ['Razón social/privada', x=>isFinite(x.ratio)?nf(x.ratio,0)+' : 1':'∞'],
+    ['Rentabilidad',         x=>nf(x.e1,0)],
+    ['Integridad ecológica', x=>nf(x.e2,0)],
+    ['Pacto social',         x=>nf(x.e3,0)],
+    ['Sostenibilidad',       x=>nf(x.e4,0)]
+  ];
+  let h = '<table class="comp-tabla"><thead><tr><th>Variable</th>';
+  escenarios.forEach(x=> h += '<th>'+x.nombre+'</th>');
+  h += '</tr></thead><tbody>';
+  FILAS.forEach(([lbl,fn])=>{
+    if(!fn){ h += '<tr><td colspan="'+(escenarios.length+1)+'" style="border-bottom:1px solid rgba(240,194,75,.25);padding:4px 0"></td></tr>'; return; }
+    h += '<tr><td>'+lbl+'</td>';
+    escenarios.forEach(x=> h += '<td>'+fn(x)+'</td>');
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  $('compContenido').innerHTML = h;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONTROLES E INTERACCIÓN
+   ═══════════════════════════════════════════════════════════ */
+function enlazar(idCtrl, clave, idVal, dec){
+  const el=$(idCtrl);
+  const refrescar=()=>{ S[clave]=parseFloat(el.value); $(idVal).textContent=nf(el.value,dec); pintar(); marcarPresetManual(); };
+  el.addEventListener('input',refrescar);
+  return refrescar;
+}
+const refresco = {};
+refresco.h  = enlazar('cH','h','vH',0);
+refresco.V1 = enlazar('cV1','V1','vV1',1);
+refresco.Q  = enlazar('cQ','Q','vQ',0);
+refresco.e  = enlazar('cE','e','vE',1);
+refresco.A  = enlazar('cA','A','vA',0);
+refresco.D  = enlazar('cD','D','vD',2);
+refresco.t  = enlazar('cT','t','vT',0);
+
+[['dDisp','disp'],['dCont','cont'],['dQuema','quema'],['dKill','kill']].forEach(([id,clave])=>{
+  $(id).addEventListener('click',()=>{
+    S[clave]=!S[clave];
+    $(id).setAttribute('aria-pressed', S[clave]);
+    pintar(); marcarPresetManual();
+  });
+});
+
+function sincronizarControles(){
+  const map={cH:'h',cV1:'V1',cQ:'Q',cE:'e',cA:'A',cD:'D',cT:'t'};
+  Object.entries(map).forEach(([id,clave])=>{ $(id).value = S[clave]; });
+  $('vH').textContent=nf(S.h,0); $('vV1').textContent=nf(S.V1,1);
+  $('vQ').textContent=nf(S.Q,0); $('vE').textContent=nf(S.e,1);
+  $('vA').textContent=nf(S.A,0); $('vD').textContent=nf(S.D,2);
+  $('vT').textContent=nf(S.t,0);
+  $('dDisp').setAttribute('aria-pressed',S.disp);
+  $('dCont').setAttribute('aria-pressed',S.cont);
+  $('dQuema').setAttribute('aria-pressed',S.quema);
+  $('dKill').setAttribute('aria-pressed',S.kill);
+}
+
+/* presets */
+function marcarPresetManual(){
+  document.querySelectorAll('.chip[data-preset]').forEach(c=>c.classList.remove('activo'));
+}
+document.querySelectorAll('.chip[data-preset]').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const p=PRESETS[chip.dataset.preset];
+    if(!p) return;
+    Object.assign(S,p);
+    sincronizarControles(); pintar();
+    marcarPresetManual(); chip.classList.add('activo');
+    document.getElementById('m1').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+});
+
+/* eslabones de la cadena causal */
+document.querySelectorAll('.eslabon[data-ir]').forEach(b=>{
+  b.addEventListener('click',()=> $(b.dataset.ir).scrollIntoView({behavior:'smooth',block:'start'}));
+});
+
+/* ascenso del gas */
+$('btnAscenso').addEventListener('click',()=>{
+  if(ascendiendo){ ascendiendo=false; cancelAnimationFrame(ascRAF);
+    $('btnAscenso').textContent='▶ Simular ascenso del gas'; return; }
+  ascendiendo=true; ascProg=0; $('btnAscenso').textContent='■ Detener';
+  const paso=()=>{
+    if(!ascendiendo) return;
+    ascProg += 0.006;
+    if(ascProg>=1){ ascProg=1; ascendiendo=false;
+      $('btnAscenso').textContent='↺ Repetir ascenso'; dibujarAscenso(1); return; }
+    dibujarAscenso(ascProg); ascRAF=requestAnimationFrame(paso);
+  };
+  paso();
+});
+
+/* reproducción temporal */
+let corriendo=false, rafT=null;
+$('btnPlay').addEventListener('click',()=>{
+  corriendo=!corriendo;
+  $('btnPlay').textContent = corriendo? '❚❚ Pausar' : '▶ Correr';
+  if(corriendo){
+    if(S.t>=87) S.t=1;
+    const paso=()=>{
+      if(!corriendo) return;
+      S.t=Math.min(87,S.t+0.35);
+      $('cT').value=Math.round(S.t); $('vT').textContent=Math.round(S.t);
+      pintar();
+      if(S.t>=87){ corriendo=false; $('btnPlay').textContent='▶ Correr'; return; }
+      rafT=requestAnimationFrame(paso);
+    };
+    paso();
+  } else cancelAnimationFrame(rafT);
+});
+$('btnReset').addEventListener('click',()=>{
+  corriendo=false; cancelAnimationFrame(rafT); $('btnPlay').textContent='▶ Correr';
+  ascendiendo=false; cancelAnimationFrame(ascRAF); ascProg=0;
+  $('btnAscenso').textContent='▶ Simular ascenso del gas';
+  Object.assign(S,{h:1500,V1:1,Q:53000,t:87,e:5,A:12,D:0.8,disp:false,cont:false,quema:false,kill:false});
+  sincronizarControles(); pintar(); marcarPresetManual();
+});
+
+/* acciones del reporte */
+$('btnGuardar').addEventListener('click',guardarEscenario);
+$('btnLimpiar').addEventListener('click',()=>{ escenarios=[]; pintarComparador(); });
+$('btnCopiar').addEventListener('click',async e=>{
+  try{ await navigator.clipboard.writeText(textoPlano); e.target.textContent='Reporte copiado'; }
+  catch{ e.target.textContent='No se pudo copiar'; }
+  setTimeout(()=>e.target.textContent='Copiar reporte',2400);
+});
+$('btnDescargar').addEventListener('click',()=>{
+  const blob=new Blob([textoPlano],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='reporte_forense_dwh_dia'+Math.round(S.t)+'.txt';
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$('btnImprimir').addEventListener('click',()=>window.print());
+
+/* ═══════════════════════════════════════════════════════════
+   RAIL, NAVEGACIÓN Y LÍNEA DE TIEMPO
+   ═══════════════════════════════════════════════════════════ */
+(function construirRail(){
+  const cont=$('ticks');
+  for(let i=0;i<=20;i++){
+    const t=document.createElement('div');
+    t.className='tick'+(i%4===0?' mayor':'');
+    t.style.top=(i*5)+'%';
+    if(i%4===0){
+      const s=document.createElement('span');
+      s.textContent=(i*75)===0?'0 m':nf(i*75,0)+' m';
+      t.appendChild(s);
+    }
+    cont.appendChild(t);
+  }
+})();
+
+(function construirLineaTiempo(){
+  const cont=$('lineaTiempo');
+  HITOS.forEach(h=>{
+    const d=document.createElement('div');
+    d.className='hito'+(h.grande?' grande':'');
+    d.style.left=((h.d-1)/86*100)+'%';
+    d.setAttribute('data-lbl',h.txt);
+    cont.appendChild(d);
+  });
+})();
+
+const secciones=['contexto','m1','m2','m3','m4','comparar','reporte','referencias'];
+function alScroll(){
+  const max=document.body.scrollHeight-window.innerHeight;
+  const p=max>0? Math.min(1,window.scrollY/max):0;
+  const marca=$('railMarca');
+  marca.style.top=(p*100)+'%';
+  marca.setAttribute('data-p', Math.round(p*1500)+' m');
+  $('navProg').style.width=(p*100)+'%';
+
+  let activa=secciones[0];
+  secciones.forEach(id=>{
+    const el=$(id);
+    if(el && el.getBoundingClientRect().top < window.innerHeight*0.45) activa=id;
+  });
+  document.querySelectorAll('.nav-links a').forEach(a=>
+    a.classList.toggle('activo', a.dataset.sec===activa));
+}
+window.addEventListener('scroll',alScroll,{passive:true});
+window.addEventListener('resize',alScroll);
+
+/* revelado progresivo */
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('visible'); io.unobserve(e.target);} });
+  },{threshold:0.06});
+  document.querySelectorAll('.rev').forEach(el=>io.observe(el));
+} else {
+  document.querySelectorAll('.rev').forEach(el=>el.classList.add('visible'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BUCLE DE ANIMACIÓN COMPARTIDO
+   ═══════════════════════════════════════════════════════════ */
+const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ultimo=0;
+function bucle(ts){
+  if(ts-ultimo > 45){
+    ultimo=ts;
+    dibujarMapa();
+    dibujarMembrana();
+  }
+  requestAnimationFrame(bucle);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INICIO
+   ═══════════════════════════════════════════════════════════ */
+sincronizarControles();
+pintar();
+alScroll();
+if(reducido){ dibujarMapa(); dibujarMembrana(); }
+else requestAnimationFrame(bucle);
+
+window.addEventListener('load',()=>{
+  setTimeout(()=>$('cargando').classList.add('listo'), 380);
+});
+setTimeout(()=>$('cargando').classList.add('listo'), 2600);
+
+</script>
+</body>
+</html>
