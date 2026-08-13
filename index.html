@@ -339,7 +339,7 @@ blockquote cite{
 .boton.fantasma{background:transparent;color:var(--instrumento);border:1px solid var(--instrumento)}
 .boton.fantasma:hover{background:rgba(240,194,75,.13);color:var(--instrumento)}
 
-/* ══ COMPARADOR ══ */
+
 .comp-tabla{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:11.5px}
 .comp-tabla th,.comp-tabla td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--linea)}
 .comp-tabla th:first-child,.comp-tabla td:first-child{text-align:left;color:var(--carta-dim)}
@@ -513,7 +513,6 @@ footer{
     <a href="#m2" data-sec="m2">02 Dispersión</a>
     <a href="#m3" data-sec="m3">03 Toxicidad</a>
     <a href="#m4" data-sec="m4">04 Justicia</a>
-    <a href="#comparar" data-sec="comparar">Comparar</a>
     <a href="#reporte" data-sec="reporte">Reporte</a>
     <a href="#referencias" data-sec="referencias">Referencias</a>
   </div>
@@ -1045,38 +1044,28 @@ footer{
   </div>
 </section>
 
-<!-- ══ COMPARADOR ══ -->
-<section class="modulo rev" id="comparar">
-  <div class="mod-cab">
-    <span class="mod-prof">HERRAMIENTA</span>
-    <h2>Comparador de escenarios</h2>
-  </div>
-  <p class="mod-mat">Método científico · control de variables</p>
-  <p class="mod-intro">
-    Un solo escenario no demuestra nada; una comparación sí. Guarda hasta tres configuraciones y observa
-    cómo cambian las variables al mover un solo parámetro. Esto es exactamente lo que exige el método
-    científico: aislar la variable independiente y medir su efecto sobre las dependientes.
-  </p>
-  <div class="panel">
-    <div id="compContenido"><p class="comp-vacio">Aún no has guardado escenarios. Configura los controles y pulsa «Guardar escenario actual».</p></div>
-    <div class="acciones">
-      <button class="boton" id="btnGuardar">Guardar escenario actual</button>
-      <button class="boton fantasma" id="btnLimpiar">Limpiar comparación</button>
-    </div>
-  </div>
-</section>
-
 <!-- ══ REPORTE ══ -->
 <section class="modulo rev" id="reporte">
   <div class="mod-cab">
     <span class="mod-prof">ENTREGABLE</span>
     <h2>Reporte forense argumentativo</h2>
   </div>
-  <p class="mod-mat">Lengua Castellana · texto argumentativo</p>
+  <p class="mod-mat">Texto argumentativo · generado por el simulador</p>
   <p class="mod-intro">
-    El simulador redacta un análisis <strong>distinto para cada escenario</strong>: no rellena una
-    plantilla, sino que evalúa los valores calculados y escribe la interpretación que corresponde.
-    Cambia la profundidad, el tiempo o las medidas de respuesta y verás cómo cambia el argumento.
+    Un texto argumentativo de siete secciones que el simulador genera automáticamente
+    según los valores calculados de cada escenario.
+  </p>
+  <p class="mod-intro">
+    Sintetizar la evidencia técnica, biológica, socioeconómica y ética en un documento que demuestre
+    que la catástrofe no fue un fallo fortuito sino una consecuencia del modelo de desarrollo.
+  </p>
+  <p class="mod-intro">
+    Construir la argumentación para la tesis: tesis, evidencia por eslabón, contraargumento,
+    refutación y conclusión socioética.
+  </p>
+  <p class="mod-intro">
+    No es una plantilla que se rellena: cada sección se redacta distinta según el escenario
+    configurado. Si cambias la profundidad o activas una medida de respuesta, el reporte cambia.
   </p>
   <div id="repSalida"></div>
   <div class="acciones">
@@ -2197,72 +2186,6 @@ ${linea}`;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   COMPARADOR DE ESCENARIOS
-   ═══════════════════════════════════════════════════════════ */
-let escenarios = [];
-
-function guardarEscenario(){
-  if(escenarios.length>=3) escenarios.shift();
-  const med=[]; if(S.disp)med.push('disp'); if(S.cont)med.push('cont');
-  if(S.quema)med.push('quema'); if(S.kill)med.push('kill');
-  escenarios.push({
-    nombre: 'Escenario '+String.fromCharCode(65+escenarios.length),
-    h:S.h, Q:S.Q, t:S.t, e:S.e,
-    med: med.length? med.join('+') : 'ninguna',
-    P1:R.P1atm, fac:R.factor, r:R.r, area:R.area, litoral:R.litoral,
-    bloq:R.bloqueo, C:R.C, bomba:R.bomba, viab:R.viab,
-    costo:R.costoE, ext:R.ext, ratio:R.ratio,
-    e1:R.eje1, e2:R.eje2, e3:R.eje3, e4:R.eje4
-  });
-  escenarios.forEach((x,i)=> x.nombre='Escenario '+String.fromCharCode(65+i));
-  pintarComparador();
-}
-
-function pintarComparador(){
-  const cont = $('compContenido');
-  if(!escenarios.length){
-    cont.innerHTML = '<p class="comp-vacio">Aún no has guardado escenarios. Configura los controles y pulsa «Guardar escenario actual».</p>';
-    return;
-  }
-  const FILAS = [
-    ['Profundidad (m)',      x=>nf(x.h,0)],
-    ['Caudal (bbl/día)',     x=>nf(x.Q,0)],
-    ['Día simulado',         x=>Math.round(x.t)],
-    ['Medidas',              x=>x.med],
-    ['—',                    null],
-    ['Presión P₁ (atm)',     x=>nf(x.P1,1)],
-    ['Factor expansión',     x=>nf(x.fac,0)+'×'],
-    ['Radio (km)',           x=>nf(x.r,1)],
-    ['Área (km²)',           x=>nf(x.area,0)],
-    ['Litoral (km)',         x=>nf(x.litoral,0)],
-    ['—',                    null],
-    ['PAR bloqueada',        x=>pct(x.bloq)],
-    ['Hidrocarburo (µg/L)',  x=>nf(x.C,1)],
-    ['Bomba Na⁺/K⁺',         x=>pct(x.bomba)],
-    ['Homeostasis',          x=>pct(x.viab)],
-    ['—',                    null],
-    ['Inversión privada',    x=>x.costo>0?usd(x.costo):'USD 0'],
-    ['Externalidad social',  x=>usd(x.ext)],
-    ['Razón social/privada', x=>isFinite(x.ratio)?nf(x.ratio,0)+' : 1':'∞'],
-    ['Rentabilidad',         x=>nf(x.e1,0)],
-    ['Integridad ecológica', x=>nf(x.e2,0)],
-    ['Pacto social',         x=>nf(x.e3,0)],
-    ['Sostenibilidad',       x=>nf(x.e4,0)]
-  ];
-  let h = '<table class="comp-tabla"><thead><tr><th>Variable</th>';
-  escenarios.forEach(x=> h += '<th>'+x.nombre+'</th>');
-  h += '</tr></thead><tbody>';
-  FILAS.forEach(([lbl,fn])=>{
-    if(!fn){ h += '<tr><td colspan="'+(escenarios.length+1)+'" style="border-bottom:1px solid rgba(240,194,75,.25);padding:4px 0"></td></tr>'; return; }
-    h += '<tr><td>'+lbl+'</td>';
-    escenarios.forEach(x=> h += '<td>'+fn(x)+'</td>');
-    h += '</tr>';
-  });
-  h += '</tbody></table>';
-  $('compContenido').innerHTML = h;
-}
-
-/* ═══════════════════════════════════════════════════════════
    CONTROLES E INTERACCIÓN
    ═══════════════════════════════════════════════════════════ */
 function enlazar(idCtrl, clave, idVal, dec){
@@ -2363,8 +2286,6 @@ $('btnReset').addEventListener('click',()=>{
 });
 
 /* acciones del reporte */
-$('btnGuardar').addEventListener('click',guardarEscenario);
-$('btnLimpiar').addEventListener('click',()=>{ escenarios=[]; pintarComparador(); });
 $('btnCopiar').addEventListener('click',async e=>{
   try{ await navigator.clipboard.writeText(textoPlano); e.target.textContent='Reporte copiado'; }
   catch{ e.target.textContent='No se pudo copiar'; }
@@ -2408,7 +2329,7 @@ $('btnImprimir').addEventListener('click',()=>window.print());
   });
 })();
 
-const secciones=['contexto','m1','m2','m3','m4','comparar','reporte','referencias'];
+const secciones=['contexto','m1','m2','m3','m4','reporte','referencias'];
 function alScroll(){
   const max=document.body.scrollHeight-window.innerHeight;
   const p=max>0? Math.min(1,window.scrollY/max):0;
